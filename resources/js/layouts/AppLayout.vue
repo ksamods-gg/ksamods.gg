@@ -451,7 +451,10 @@ if (page.props.auth.user) {
                     $t('Help translate')
                 }}</Link>
                 <button
-                    v-if="page.props.analytics.google"
+                    v-if="
+                        page.props.analytics.google ||
+                        page.props.analytics.umami
+                    "
                     type="button"
                     class="hover:underline"
                     @click="consentOpen = true"

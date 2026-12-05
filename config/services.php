@@ -53,4 +53,11 @@ return [
         'id' => env('GOOGLE_ANALYTICS_ID', env('APP_ENV') === 'production' ? 'G-MYSC4GDY4Y' : null),
     ],
 
+    // The same statistics on our own Umami server, loaded under the same consent. Both values are
+    // public. Set UMAMI_WEBSITE_ID empty to turn it off.
+    'umami' => [
+        'script' => env('UMAMI_SCRIPT', 'https://insights.ksamods.gg/script.js'),
+        'website_id' => env('UMAMI_WEBSITE_ID', env('APP_ENV') === 'production' ? '4b798eab-be73-4441-88c8-67e4ca1e66d7' : null),
+    ],
+
 ];

@@ -10,7 +10,7 @@ defineProps<{ operator: LegalOperator }>();
 <template>
     <LegalPage
         :title="$t('Privacy policy')"
-        updated="2 November 2026"
+        updated="5 December 2026"
         :description="
             $t(
                 'What ksamods.gg stores about you, why, and how to have it deleted.',
@@ -103,6 +103,13 @@ defineProps<{ operator: LegalOperator }>();
             {{
                 $t(
                     'Statistics cookies are set only if you allow them: Google Analytics (cookies named _ga and _ga_…, kept for up to two years) counts visits and pages viewed, so we know what to improve. Google receives your IP address, browser details and the pages you view. Without your consent, Google Analytics is not loaded at all. You can change your choice any time under Cookie settings at the bottom of every page; withdrawing removes its cookies.',
+                )
+            }}
+        </p>
+        <p>
+            {{
+                $t(
+                    'If you allow statistics, visits and pages viewed are also counted by Umami, which runs on our own server. Umami sets no cookies, does not store your IP address and shares nothing with third parties. Without your consent, it is not loaded at all.',
                 )
             }}
         </p>

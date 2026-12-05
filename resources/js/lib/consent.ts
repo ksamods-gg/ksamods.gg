@@ -81,3 +81,21 @@ export function loadGoogleAnalytics(id: string): void {
     script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
     document.head.appendChild(script);
 }
+
+// Loads Umami, once, after the visitor allowed statistics. Its script counts Inertia's navigations
+// itself. It sets no cookies, so withdrawing needs only the reload above.
+let umamiLoaded = false;
+
+export function loadUmami(umami: { script: string; websiteId: string }): void {
+    if (umamiLoaded) {
+        return;
+    }
+
+    umamiLoaded = true;
+
+    const script = document.createElement('script');
+    script.defer = true;
+    script.src = umami.script;
+    script.dataset.websiteId = umami.websiteId;
+    document.head.appendChild(script);
+}
