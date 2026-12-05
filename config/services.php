@@ -55,12 +55,12 @@ return [
 
     // The same statistics on our own Umami server, loaded under the same consent: page views, what
     // visitors use (lib/analytics.ts), and the recorder's replays and heatmaps of a sample of visits.
-    // All values are public. Set UMAMI_WEBSITE_ID empty to turn Umami off, or UMAMI_RECORDER empty
-    // to keep the counting and drop the recordings.
+    // Umami is off until UMAMI_WEBSITE_ID names the website it counts for; the ID lives in the
+    // environment, not here. Set UMAMI_RECORDER empty to keep the counting and drop the recordings.
     'umami' => [
         'script' => env('UMAMI_SCRIPT', 'https://insights.ksamods.gg/script.js'),
         'recorder' => env('UMAMI_RECORDER', 'https://insights.ksamods.gg/recorder.js'),
-        'website_id' => env('UMAMI_WEBSITE_ID', env('APP_ENV') === 'production' ? '4b798eab-be73-4441-88c8-67e4ca1e66d7' : null),
+        'website_id' => env('UMAMI_WEBSITE_ID'),
     ],
 
 ];
