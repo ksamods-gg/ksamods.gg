@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { eventFor } from './analytics';
+import { eventFor, fieldLabel } from './analytics';
 
 const here = new URL('https://ksamods.gg/mods?search=secret');
 
@@ -90,5 +90,18 @@ describe('eventFor', () => {
             name: 'form',
             data: { page: '/mods', to: '/logout' },
         });
+    });
+});
+
+describe('fieldLabel', () => {
+    it('names a select by its label, not by its options', () => {
+        expect(
+            fieldLabel(
+                'Sort by RelevanceMost downloaded',
+                'RelevanceMost downloaded',
+            ),
+        ).toBe('Sort by');
+        expect(fieldLabel('Show all versions', '')).toBe('Show all versions');
+        expect(fieldLabel(undefined, 'Install')).toBe('');
     });
 });

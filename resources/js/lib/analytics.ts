@@ -71,13 +71,27 @@ function labelOf(element: Element): string {
         return '';
     }
 
-    return text(
-        element.getAttribute('aria-label') ||
-            element.getAttribute('title') ||
-            element.closest('label')?.textContent ||
-            element.textContent ||
-            element.getAttribute('name'),
+    const named =
+        element.getAttribute('aria-label') || element.getAttribute('title');
+
+    if (named) {
+        return text(named);
+    }
+
+    return (
+        fieldLabel(
+            element.closest('label')?.textContent,
+            element.textContent,
+        ) || text(element.textContent || element.getAttribute('name'))
     );
+}
+
+// The text of the label around a field, without the field's own text: a select's options.
+export function fieldLabel(
+    label: string | null | undefined,
+    own: string | null | undefined,
+): string {
+    return text((label ?? '').replace(own ?? '', ''));
 }
 
 function send(used: Used): void {
