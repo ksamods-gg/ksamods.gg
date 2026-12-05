@@ -10,7 +10,7 @@ defineProps<{ operator: LegalOperator }>();
 <template>
     <LegalPage
         :title="$t('Privacy policy')"
-        updated="2 November 2026"
+        updated="5 December 2026"
         :description="
             $t(
                 'What ksamods.gg stores about you, why, and how to have it deleted.',
@@ -193,11 +193,52 @@ defineProps<{ operator: LegalOperator }>();
             </li>
         </ul>
 
+        <h2>{{ $t('The ksamods-desktop app') }}</h2>
+        <p>
+            {{
+                $t(
+                    'The desktop app reads the public mod index from GitHub Pages and downloads mods and images straight from where their authors host them, so those servers see your IP address. It keeps your instances, settings and its own logs on your computer and sends none of that to ksamods.gg.',
+                )
+            }}
+        </p>
+        <p>
+            {{
+                $t(
+                    'Two things are sent only if you turn them on, on the first-run screen or later in the settings of the app. Both are off until you do, and each can be turned off again at any time:',
+                )
+            }}
+        </p>
+        <ul>
+            <li>
+                <strong>{{ $t('Anonymous usage stats:') }}</strong>
+                {{
+                    $t(
+                        'that the app started (with the app version and operating system) and which mods you install, by their public id.',
+                    )
+                }}
+            </li>
+            <li>
+                <strong>{{ $t('Crash reports:') }}</strong>
+                {{
+                    $t(
+                        'when the app crashes, the app version, operating system, where in the code it crashed, a shortened error message with user names removed from file paths, and a short fingerprint that groups identical crashes. The full crash details stay in the log on your computer.',
+                    )
+                }}
+            </li>
+        </ul>
+        <p>
+            {{
+                $t(
+                    'They go to Umami, a statistics service ksamods.gg runs itself at insights.ksamods.gg, not to a third party. Umami uses no cookies and does not store your IP address: it uses it only to estimate your country and region and to tell sessions apart with a hash that cannot be traced back to you. Nothing is linked to a ksamods.gg account.',
+                )
+            }}
+        </p>
+
         <h2>{{ $t('Legal bases') }}</h2>
         <p>
             {{
                 $t(
-                    'Providing your account and the features you use is necessary to perform our agreement with you (Art. 6(1)(b) GDPR). Sessions, security logs and moderation rest on the legitimate interest in running a safe, working site, and download counts on the legitimate interest in showing honest download numbers (Art. 6(1)(f) GDPR). Statistics rest on your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time.',
+                    'Providing your account and the features you use is necessary to perform our agreement with you (Art. 6(1)(b) GDPR). Sessions, security logs and moderation rest on the legitimate interest in running a safe, working site, and download counts on the legitimate interest in showing honest download numbers (Art. 6(1)(f) GDPR). Statistics, and the usage stats and crash reports of the desktop app, rest on your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time.',
                 )
             }}
         </p>
@@ -242,6 +283,14 @@ defineProps<{ operator: LegalOperator }>();
                 {{
                     $t(
                         'Avatars, mod icons, images in mod descriptions and downloads load straight from GitHub, Discord and wherever mod authors host them, so those servers see your IP address.',
+                    )
+                }}
+            </li>
+            <li>
+                <strong>{{ $t('GitHub Pages and mod hosts') }}</strong>
+                {{
+                    $t(
+                        ', when the desktop app fetches the mod index and downloads mods and images.',
                     )
                 }}
             </li>
