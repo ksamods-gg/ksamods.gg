@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { listen } from '@/lib/analytics';
 
 // The visitor's cookie choices, kept in a cookie of their own for six months. Strictly necessary
 // cookies need no consent; every other category starts off and stays off until the visitor turns
@@ -83,19 +84,41 @@ export function loadGoogleAnalytics(id: string): void {
 }
 
 // Loads Umami, once, after the visitor allowed statistics. Its script counts Inertia's navigations
-// itself. It sets no cookies, so withdrawing needs only the reload above.
+// itself; once it is there, lib/analytics.ts reports what the visitor uses, and Umami's recorder
+// (replays and heatmaps of a sample of visits) loads if one is set up. Umami sets no cookies, so
+// withdrawing needs only the reload above.
 let umamiLoaded = false;
 
-export function loadUmami(umami: { script: string; websiteId: string }): void {
+export function loadUmami(umami: {
+    script: string;
+    recorder: string | null;
+    websiteId: string;
+}): void {
     if (umamiLoaded) {
         return;
     }
 
     umamiLoaded = true;
 
-    const script = document.createElement('script');
-    script.defer = true;
-    script.src = umami.script;
-    script.dataset.websiteId = umami.websiteId;
-    document.head.appendChild(script);
+    const add = (src: string, loaded?: () => void): void => {
+        const script = document.createElement('script');
+        script.defer = true;
+        script.src = src;
+        script.dataset.websiteId = umami.websiteId;
+
+        if (loaded) {
+            script.addEventListener('load', loaded);
+        }
+
+        document.head.appendChild(script);
+    };
+
+    // The recorder builds on the tracker, so it follows it.
+    add(umami.script, () => {
+        listen();
+
+        if (umami.recorder) {
+            add(umami.recorder);
+        }
+    });
 }

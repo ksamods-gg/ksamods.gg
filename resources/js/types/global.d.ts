@@ -26,11 +26,15 @@ declare module '@inertiajs/core' {
             // Open reports, for moderators and admins; null for everyone else.
             openReports: number | null;
             sidebarOpen: boolean;
-            // Google Analytics' measurement ID and Umami's script and website, each null while it
-            // is off (see lib/consent.ts).
+            // Google Analytics' measurement ID, and Umami's script, recorder and website, each null
+            // while it is off (see lib/consent.ts).
             analytics: {
                 google: string | null;
-                umami: { script: string; websiteId: string } | null;
+                umami: {
+                    script: string;
+                    recorder: string | null;
+                    websiteId: string;
+                } | null;
             };
             // The page's language, the languages to switch to, and the live translations of
             // the page's language (see lib/i18n.ts).

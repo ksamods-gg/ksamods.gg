@@ -57,7 +57,11 @@ class HandleInertiaRequests extends Middleware
             'analytics' => [
                 'google' => config('services.google_analytics.id') ?: null,
                 'umami' => config('services.umami.website_id')
-                    ? ['script' => config('services.umami.script'), 'websiteId' => config('services.umami.website_id')]
+                    ? [
+                        'script' => config('services.umami.script'),
+                        'recorder' => config('services.umami.recorder') ?: null,
+                        'websiteId' => config('services.umami.website_id'),
+                    ]
                     : null,
             ],
             // The page's language, the languages to switch to, and the page language's texts:

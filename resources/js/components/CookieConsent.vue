@@ -78,7 +78,7 @@ const muted = 'text-[#706f6c] dark:text-[#A1A09A]';
                 <template v-if="umami">
                     {{
                         $t(
-                            'With the same permission, we count visits with Umami on our own server.',
+                            'With the same permission, Umami on our own server counts visits and clicks, and records a sample of visits for replay.',
                         )
                     }}
                 </template>
@@ -86,7 +86,7 @@ const muted = 'text-[#706f6c] dark:text-[#A1A09A]';
             <template v-else>
                 {{
                     $t(
-                        'We use cookies the site needs to work. With your permission, we also count visits with Umami on our own server, so we know what to improve.',
+                        'We use cookies the site needs to work. With your permission, Umami on our own server also counts visits and clicks, and records a sample of visits for replay, so we know what to improve.',
                     )
                 }}
             </template>
@@ -116,7 +116,7 @@ const muted = 'text-[#706f6c] dark:text-[#A1A09A]';
                     }}</span>
                     <span v-if="umami" :class="['block text-xs', muted]">{{
                         $t(
-                            'Umami counts visits and pages viewed on our own server. It sets no cookies.',
+                            'Umami, on our own server, counts visits, pages viewed and what is clicked. For a sample of visits it also records the session for replay: the page as shown, mouse movement, clicks and scrolling. Text you type is masked. It sets no cookies.',
                         )
                     }}</span>
                 </span>

@@ -109,7 +109,7 @@ defineProps<{ operator: LegalOperator }>();
         <p>
             {{
                 $t(
-                    'If you allow statistics, visits and pages viewed are also counted by Umami, which runs on our own server. Umami sets no cookies, does not store your IP address and shares nothing with third parties. Without your consent, it is not loaded at all.',
+                    'If you allow statistics, Umami, which runs on our own server, also counts visits, pages viewed and which links, buttons and forms are used. For a sample of visits it records the session, so we can replay it and draw heatmaps: the page as you saw it, mouse movement, clicks and scrolling. Text you type is masked in your browser before anything is sent, and settings, notifications, sign-in approvals and admin pages are left out of recordings. Umami sets no cookies, does not store your IP address and shares nothing with third parties. Without your consent, it is not loaded at all.',
                 )
             }}
         </p>
