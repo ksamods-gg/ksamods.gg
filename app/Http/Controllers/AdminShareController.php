@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\MirrorShareRelease;
 use App\Models\Share;
 use App\Models\ShareRelease;
+use App\Support\ContentIndex;
 use App\Support\Share\ArchiveMirror;
 use App\Support\Share\DataFiles;
 use App\Support\Share\ShareHost;
@@ -27,6 +28,12 @@ class AdminShareController extends Controller
 {
     public function index(): Response
     {
+        // The ids the index lists, by type, from its vehicle and save snapshots.
+        $indexed = [
+            'vehicle' => array_flip(array_column(ContentIndex::shared('vehicle'), 'id')),
+            'save' => array_flip(array_column(ContentIndex::shared('save'), 'id')),
+        ];
+
         return Inertia::render('Admin/Shares', [
             'failedJobs' => DB::table('failed_jobs')->latest('failed_at')->limit(50)->get()->map(fn (object $job) => [
                 'id' => $job->uuid,
@@ -47,7 +54,7 @@ class AdminShareController extends Controller
                 ])
                 : [],
             'listings' => Share::with('user')->withCount(['releases' => fn ($query) => $query->whereNull('taken_down_at')])
-                ->latest('updated_at')->limit(100)->get()->map(fn (Share $share) => [
+                ->latest('updated_at')->latest('id')->paginate(25)->withQueryString()->through(fn (Share $share) => [
                     'id' => $share->id,
                     'listing_id' => $share->listing_id,
                     'type' => $share->type,
@@ -56,7 +63,11 @@ class AdminShareController extends Controller
                     'url' => $share->url(),
                     'releases' => $share->releases_count,
                     'pull_request_url' => $share->pull_request_url,
+                    // Of the latest pull request: an edit or new version of a listing in the
+                    // index opens another, which can be open or closed while the listing stays.
                     'pull_request_state' => $share->pull_request_state,
+                    // As ShareHost::listed, without asking GitHub for every row.
+                    'listed' => $share->pull_request_state === 'merged' || isset($indexed[$share->type][$share->listing_id]),
                 ]),
         ]);
     }

@@ -2,11 +2,13 @@
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AdminNav from '@/components/admin/AdminNav.vue';
+import Pager from '@/components/admin/Pager.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { formatDate } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { downloads, mirror, propose, purge } from '@/routes/admin/shares';
 import jobs from '@/routes/admin/shares/jobs';
+import type { Paginated } from '@/types';
 
 defineProps<{
     failedJobs: {
@@ -24,7 +26,7 @@ defineProps<{
         url: string;
         created_at: string;
     }[];
-    listings: {
+    listings: Paginated<{
         id: number;
         listing_id: string;
         type: 'vehicle' | 'save';
@@ -33,8 +35,10 @@ defineProps<{
         url: string;
         releases: number;
         pull_request_url: string | null;
+        // Of the latest pull request, which for a listing in the index is an edit or a new version.
         pull_request_state: 'open' | 'merged' | 'closed' | null;
-    }[];
+        listed: boolean;
+    }>;
 }>();
 
 const page = usePage();
@@ -238,11 +242,11 @@ const danger = 'text-xs text-[#f53003] hover:underline dark:text-[#FF4433]';
             <section :class="card">
                 <h2 class="font-semibold">{{ $t('Listings') }}</h2>
                 <ul
-                    v-if="listings.length"
+                    v-if="listings.data.length"
                     class="mt-3 divide-y divide-[#19140014] dark:divide-[#3E3E3A]/60"
                 >
                     <li
-                        v-for="listing in listings"
+                        v-for="listing in listings.data"
                         :key="listing.id"
                         class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 text-sm"
                     >
@@ -272,8 +276,31 @@ const danger = 'text-xs text-[#f53003] hover:underline dark:text-[#FF4433]';
                             >
                         </span>
                         <span class="flex flex-wrap items-center gap-3 text-xs">
+                            <!-- In the index; a later change to it has a pull request of its own. -->
+                            <template v-if="listing.listed">
+                                <span>{{ $t('In the index') }}</span>
+                                <a
+                                    v-if="
+                                        listing.pull_request_url &&
+                                        listing.pull_request_state &&
+                                        listing.pull_request_state !== 'merged'
+                                    "
+                                    :href="listing.pull_request_url"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    :class="[
+                                        'underline underline-offset-4',
+                                        muted,
+                                    ]"
+                                    >{{
+                                        listing.pull_request_state === 'open'
+                                            ? $t('Latest change: open')
+                                            : $t('Latest change: closed')
+                                    }}</a
+                                >
+                            </template>
                             <a
-                                v-if="listing.pull_request_url"
+                                v-else-if="listing.pull_request_url"
                                 :href="listing.pull_request_url"
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -295,8 +322,9 @@ const danger = 'text-xs text-[#f53003] hover:underline dark:text-[#FF4433]';
                                 :class="action"
                                 >{{ $t('Propose') }}</Link
                             >
+                            <!-- Only while it never reached the index; the server refuses it otherwise. -->
                             <button
-                                v-if="listing.pull_request_state !== 'merged'"
+                                v-if="!listing.listed"
                                 type="button"
                                 :class="danger"
                                 @click="confirmPurge(listing.id, listing.name)"
@@ -309,6 +337,7 @@ const danger = 'text-xs text-[#f53003] hover:underline dark:text-[#FF4433]';
                 <p v-else :class="['mt-2 text-sm', muted]">
                     {{ $t('None yet.') }}
                 </p>
+                <Pager :page="listings" />
             </section>
         </div>
     </AppLayout>

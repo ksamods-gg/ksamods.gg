@@ -785,8 +785,8 @@ describe('the admin share panel', function () {
 
         $this->actingAs($admin)->get('/admin/shares')->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Shares')
-            ->where('listings.0.listing_id', 'ExampleRover')
-            ->where('listings.0.pull_request_state', 'open'));
+            ->where('listings.data.0.listing_id', 'ExampleRover')
+            ->where('listings.data.0.pull_request_state', 'open'));
 
         $this->actingAs($admin)->post("/admin/shares/{$share->id}/propose")->assertSessionHasNoErrors();
         // Pushed to the open pull request.
