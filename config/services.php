@@ -53,4 +53,14 @@ return [
         'id' => env('GOOGLE_ANALYTICS_ID', env('APP_ENV') === 'production' ? 'G-MYSC4GDY4Y' : null),
     ],
 
+    // The same statistics on our own Umami server, loaded under the same consent: page views, what
+    // visitors use (lib/analytics.ts), and the recorder's replays and heatmaps of a sample of visits.
+    // Umami is off until UMAMI_WEBSITE_ID names the website it counts for; the ID lives in the
+    // environment, not here. Set UMAMI_RECORDER empty to keep the counting and drop the recordings.
+    'umami' => [
+        'script' => env('UMAMI_SCRIPT', 'https://insights.ksamods.gg/script.js'),
+        'recorder' => env('UMAMI_RECORDER', 'https://insights.ksamods.gg/recorder.js'),
+        'website_id' => env('UMAMI_WEBSITE_ID'),
+    ],
+
 ];

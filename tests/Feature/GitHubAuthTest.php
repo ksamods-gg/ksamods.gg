@@ -81,6 +81,21 @@ it('shares the analytics id only when one is configured', function (?string $id)
     $this->get(route('home'))->assertInertia(fn ($page) => $page->where('analytics.google', $id));
 })->with(['G-TEST', null]);
 
+it('shares the Umami script, recorder and website only when a website is configured', function (?string $id, ?string $recorder) {
+    $this->withoutVite();
+    Http::fake(['*' => ['listings' => [], 'tags' => []]]);
+    config(['services.umami' => ['script' => 'https://stats.test/script.js', 'recorder' => $recorder, 'website_id' => $id]]);
+
+    $this->get(route('home'))->assertInertia(fn ($page) => $page->where(
+        'analytics.umami',
+        $id ? ['script' => 'https://stats.test/script.js', 'recorder' => $recorder ?: null, 'websiteId' => $id] : null,
+    ));
+})->with([
+    ['site-id', 'https://stats.test/recorder.js'],
+    ['site-id', ''],
+    [null, 'https://stats.test/recorder.js'],
+]);
+
 it('logs out', function () {
     $this->actingAs(User::factory()->create())
         ->post('/logout')

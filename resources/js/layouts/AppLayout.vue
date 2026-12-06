@@ -1,9 +1,17 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { useEchoNotification, useEchoPublic } from '@laravel/echo-vue';
-import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
+import {
+    computed,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    useTemplateRef,
+    watch,
+} from 'vue';
 import CookieConsent from '@/components/CookieConsent.vue';
 import ModIcon from '@/components/ModIcon.vue';
+import { PRIVATE } from '@/lib/analytics';
 import { consentOpen } from '@/lib/consent';
 import { noteDownloads, type DownloadsChanged } from '@/lib/liveDownloads';
 import {
@@ -32,6 +40,12 @@ import { index as translateIndex } from '@/routes/translate';
 import type { NotificationData } from '@/types';
 
 const page = usePage();
+
+// Pages that show what only their visitor may see. Statistics leave them out: session recordings
+// skip the page's content, and events from it carry no texts (see lib/analytics.ts).
+const privatePage = computed(() =>
+    /^(Admin|Settings|Notifications|Device)\//.test(page.component),
+);
 
 // The phone menu and the account menu, closed again whenever a link in them is followed.
 const menuOpen = ref(false);
@@ -430,7 +444,12 @@ if (page.props.auth.user) {
             </nav>
         </header>
 
-        <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+        <main
+            :class="[
+                'mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6',
+                { [PRIVATE]: privatePage },
+            ]"
+        >
             <slot />
         </main>
 
@@ -451,7 +470,10 @@ if (page.props.auth.user) {
                     $t('Help translate')
                 }}</Link>
                 <button
-                    v-if="page.props.analytics.google"
+                    v-if="
+                        page.props.analytics.google ||
+                        page.props.analytics.umami
+                    "
                     type="button"
                     class="hover:underline"
                     @click="consentOpen = true"
@@ -518,6 +540,7 @@ if (page.props.auth.user) {
             <a
                 v-if="toast"
                 :href="openNotification(toast.id).url"
+                :class="PRIVATE"
                 class="pointer-events-auto w-full max-w-sm rounded-lg bg-white p-4 text-sm shadow-[0_8px_24px_rgba(0,0,0,0.12),inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] dark:bg-[#161615] dark:shadow-[0_8px_24px_rgba(0,0,0,0.5),inset_0px_0px_0px_1px_#fffaed2d]"
             >
                 <p class="font-medium">{{ notificationText(toast) }}</p>
