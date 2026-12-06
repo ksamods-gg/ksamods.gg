@@ -19,4 +19,11 @@ describe('t', () => {
         expect(t('Log in')).toBe('Log in');
         expect(t(':count mods', { count: 3 })).toBe('3 mods');
     });
+
+    it('fills a placeholder whose name starts another one, and fills a value only once', () => {
+        expect(t('Page :page of :pages', { page: 1, pages: 2 })).toBe(
+            'Page 1 of 2',
+        );
+        expect(t('by :authors', { authors: ':authors' })).toBe('von :authors');
+    });
 });

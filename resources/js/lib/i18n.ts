@@ -12,11 +12,11 @@ export function t(
     const translations = usePage().props.translations as
         | Record<string, string>
         | undefined;
-    let result = translations?.[text] ?? text;
-
-    for (const [name, value] of Object.entries(replace)) {
-        result = result.replaceAll(`:${name}`, String(value));
-    }
-
-    return result;
+    // In one pass and by whole names, so :page leaves :pages alone and a filled-in value is
+    // never filled in again.
+    return (translations?.[text] ?? text).replace(
+        /:([A-Za-z_][A-Za-z0-9_]*)/g,
+        (placeholder, name: string) =>
+            Object.hasOwn(replace, name) ? String(replace[name]) : placeholder,
+    );
 }
