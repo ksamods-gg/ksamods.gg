@@ -174,7 +174,7 @@ const alert =
             <p :class="['mt-1 mb-6 text-sm', muted]">
                 {{
                     $t(
-                        'A pack is a set of listed mods at versions that work together; Borea installs it in one go. This opens a pull request from your GitHub account that adds it to the',
+                        'A pack is a set of listed mods at versions that work together; the ksamods app installs it in one go. This opens a pull request from your GitHub account that adds it to the',
                     )
                 }}
                 <a

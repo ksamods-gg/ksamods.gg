@@ -79,7 +79,7 @@ const input =
             <p :class="['mt-1 mb-6 text-sm', muted]">
                 {{
                     $t(
-                        'Upload the folder the game wrote, as a .zip. It is checked first; then you confirm the version and the listing, and it goes to the KSA content index. Sharing from Borea works too.',
+                        'Upload the folder the game wrote, as a .zip. It is checked first; then you confirm the version and the listing, and it goes to the KSA content index.',
                     )
                 }}
             </p>

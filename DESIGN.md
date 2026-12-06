@@ -1,6 +1,6 @@
 ---
 name: ksamods.gg
-description: Mod browser and community for Kitten Space Agency, built on the KSAModding content index and Borea.
+description: Mod browser and community for Kitten Space Agency, built on the KSAModding content index, with installs through the ksamods desktop app.
 colors:
     accent: '#15736d'
     accent-dark: '#2aa9a0'

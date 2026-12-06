@@ -377,10 +377,10 @@ const card =
                     {{
                         share.type === 'vehicle'
                             ? $t(
-                                  'A mod manager such as Borea installs the mods it needs first. By hand, unzip it into your Vehicles folder.',
+                                  'The ksamods app installs it with the mods it needs. By hand, unzip it into your Vehicles folder.',
                               )
                             : $t(
-                                  'A mod manager such as Borea installs the mods it needs first. By hand, unzip it into your saves folder.',
+                                  'The ksamods app installs it with the mods it needs. By hand, unzip it into your saves folder.',
                               )
                     }}
                 </p>

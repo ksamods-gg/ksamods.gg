@@ -240,7 +240,7 @@
             "kind": "button",
             "refersTo": "button-primary",
             "description": "Ink-filled action: Install, Publish your mod, Save.",
-            "html": "<button class=\"ds-btn-primary\">Install with Borea</button>",
+            "html": "<button class=\"ds-btn-primary\">Install with the ksamods app</button>",
             "css": ".ds-btn-primary { display: inline-flex; background: #1b1b18; color: #fff; padding: 10px 20px; border: none; border-radius: 6px; font: 500 14px/20px 'Instrument Sans', ui-sans-serif, system-ui, sans-serif; cursor: pointer; } .ds-btn-primary:hover { background: #000; } .ds-btn-primary:focus-visible { outline: 2px solid #1b1b18; outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.6; } @media (prefers-color-scheme: dark) { .ds-btn-primary { background: #ededec; color: #0a0a0a; } .ds-btn-primary:hover { background: #fff; } .ds-btn-primary:focus-visible { outline-color: #ededec; } }"
         },
         {

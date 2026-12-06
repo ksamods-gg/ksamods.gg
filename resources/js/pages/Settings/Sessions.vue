@@ -14,7 +14,7 @@ defineProps<{
         last_active: string;
         current: boolean;
     }[];
-    // Apps signed in with the device login, such as the desktop app or Borea.
+    // Apps signed in with the device login, such as the ksamods desktop app.
     apps: { id: string; name: string; signed_in: string | null }[];
 }>();
 
@@ -130,7 +130,7 @@ const button =
             <p :class="['mb-4 text-sm', muted]">
                 {{
                     $t(
-                        'Apps you signed in to with your account, such as the desktop app or Borea. Signing one out stops it from using your account until you sign in to it again.',
+                        'Apps you signed in to with your account, such as the ksamods desktop app. Signing one out stops it from using your account until you sign in to it again.',
                     )
                 }}
             </p>

@@ -19,7 +19,7 @@ const chip =
         :title="$t('Kitten Space Agency mod packs')"
         :description="
             $t(
-                'Sets of Kitten Space Agency mods at versions that work together, installed in one go with Borea.',
+                'Sets of Kitten Space Agency mods at versions that work together, installed in one go with the ksamods app.',
             )
         "
     />
@@ -41,7 +41,7 @@ const chip =
         <p :class="['mt-1 text-sm', muted]">
             {{
                 $t(
-                    'Sets of mods at versions that work together, from the community content index. Borea installs a pack with everything its mods need.',
+                    'Sets of mods at versions that work together, from the community content index. The ksamods app installs a pack with everything its mods need.',
                 )
             }}
         </p>

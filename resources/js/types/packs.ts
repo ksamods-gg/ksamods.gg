@@ -1,4 +1,4 @@
-// A mod pack from the content index: mods at pinned versions, which Borea installs together.
+// A mod pack from the content index: mods at pinned versions, which the ksamods app installs together.
 export type PackSummary = {
     id: string;
     name: string;

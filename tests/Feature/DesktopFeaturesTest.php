@@ -120,3 +120,12 @@ it('shows the desktop app\'s newest downloads by system, or links to GitHub when
     Http::fake([ContentIndex::URL => Http::response(['tags' => [], 'listings' => []]), 'api.github.com/*' => Http::response(status: 500)]);
     $this->get(route('desktop-app'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('release', null));
 });
+
+it('gives the app a shared instance with its empty objects kept as objects', function () {
+    $instance = SyncedInstance::create(['user_id' => User::factory()->create()->id, 'name' => 'Bare', 'share_slug' => str_repeat('b', 24),
+        'data' => '{"format":1,"mods":{"format":1,"mods":[]},"profiles":{},"settings":"x"}']);
+
+    $body = $this->get('/api/app/v1/shared-instances/'.$instance->share_slug)->assertOk()->getContent();
+
+    expect($body)->toContain('"profiles":{}')->not->toContain('settings');
+});

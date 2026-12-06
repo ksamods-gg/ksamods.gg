@@ -6,11 +6,7 @@ import PageMeta from '@/components/PageMeta.vue';
 import ShareRow from '@/components/ShareRow.vue';
 import Stars from '@/components/Stars.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import {
-    BOREA_RELEASES_URL,
-    boreaInstallLink,
-    boreaSupported,
-} from '@/lib/borea';
+import { desktopLink, desktopSupported } from '@/lib/desktop';
 import { isMobileDevice } from '@/lib/device';
 import { formatNumber } from '@/lib/format';
 import { desktopApp } from '@/routes';
@@ -57,9 +53,9 @@ defineProps<{
 
 const page = usePage();
 const { userAgent } = page.props;
-// Installing happens on a desktop; Borea runs on Windows and Linux.
+// Installing happens on a desktop, through the ksamods app on Windows, Linux and macOS.
 const mobile = isMobileDevice(userAgent);
-const borea = !mobile && boreaSupported(userAgent);
+const app = !mobile && desktopSupported(userAgent);
 
 const muted = 'text-[#706f6c] dark:text-[#A1A09A]';
 const card =
@@ -78,7 +74,7 @@ const textLink = 'text-sm underline underline-offset-4 hover:text-accent';
         :title="$t('Kitten Space Agency mods')"
         :description="
             $t(
-                'Find, install and publish Kitten Space Agency mods, and share vehicles and save games. Every mod in the KSA content index, with reviews and one-click installs through Borea.',
+                'Find, install and publish Kitten Space Agency mods, and share vehicles and save games. Every mod in the KSA content index, with reviews and one-click installs through the ksamods app.',
             )
         "
         :json-ld="{
@@ -114,7 +110,7 @@ const textLink = 'text-sm underline underline-offset-4 hover:text-accent';
                 >
                     {{
                         $t(
-                            'Every mod in the community KSA content index, with reviews, dependencies and one-click installs through Borea. Rockets, rovers and whole save games shared by players, with the mods each one needs.',
+                            'Every mod in the community KSA content index, with reviews, dependencies and one-click installs through the ksamods app. Rockets, rovers and whole save games shared by players, with the mods each one needs.',
                         )
                     }}
                 </p>
@@ -285,26 +281,17 @@ const textLink = 'text-sm underline underline-offset-4 hover:text-accent';
                                     {{ release.summary }}
                                 </p>
                             </div>
-                            <!-- Installing happens on a desktop: Borea where it runs, the archive elsewhere. -->
+                            <!-- Installing happens on a desktop: the app where it runs, the archive elsewhere. -->
                             <a
-                                v-if="
-                                    borea &&
-                                    boreaInstallLink(
-                                        release.mod.id,
-                                        release.version,
-                                    )
-                                "
+                                v-if="app && desktopLink('mod', release.mod.id)"
                                 :href="
-                                    boreaInstallLink(
-                                        release.mod.id,
-                                        release.version,
-                                    ) ?? undefined
+                                    desktopLink('mod', release.mod.id) ??
+                                    undefined
                                 "
                                 class="col-start-2 mt-2 justify-self-start rounded-md bg-[#1b1b18] px-3 py-1.5 text-xs font-medium text-white hover:bg-black sm:col-start-auto sm:mt-0 sm:self-center dark:bg-[#EDEDEC] dark:text-[#0a0a0a] dark:hover:bg-white"
                                 :aria-label="
-                                    $t('Install :name :version with Borea', {
+                                    $t('Install :name with the ksamods app', {
                                         name: release.mod.name,
-                                        version: release.version,
                                     })
                                 "
                             >
@@ -340,13 +327,11 @@ const textLink = 'text-sm underline underline-offset-4 hover:text-accent';
                     <Link :href="index()" :class="textLink">{{
                         $t('Browse every mod')
                     }}</Link>
-                    <a
-                        v-if="borea"
-                        :href="BOREA_RELEASES_URL"
-                        target="_blank"
-                        rel="noopener noreferrer"
+                    <Link
+                        v-if="app"
+                        :href="desktopApp()"
                         :class="['text-xs hover:underline', muted]"
-                        >{{ $t('Install needs Borea. Get it on GitHub') }}</a
+                        >{{ $t('Install needs the ksamods app. Get it') }}</Link
                     >
                     <span v-else-if="mobile" :class="['text-xs', muted]">{{
                         $t('Installs and downloads are desktop only')
@@ -432,19 +417,21 @@ const textLink = 'text-sm underline underline-offset-4 hover:text-accent';
                 <p :class="['mt-2 max-w-prose', muted]">
                     {{
                         $t(
-                            'Borea, the KSA content manager from KSAModding, takes the install links on every mod page.',
+                            'The ksamods desktop app takes the install links on every mod, pack, vehicle and save page, keeps separate instances, and updates with backups.',
                         )
                     }}
                 </p>
                 <ol class="mt-6 flex flex-col gap-4">
                     <li
                         v-for="(step, i) in [
-                            $t('Get Borea for Windows or Linux.'),
                             $t(
-                                'Pick a mod here and choose Install with Borea.',
+                                'Get the ksamods app for Windows, Linux or macOS.',
                             ),
                             $t(
-                                'Borea opens and installs the release you picked.',
+                                'Pick a mod here and choose Install with the ksamods app.',
+                            ),
+                            $t(
+                                'The app opens it; one more click installs it with everything it needs.',
                             ),
                         ]"
                         :key="step"
@@ -461,30 +448,13 @@ const textLink = 'text-sm underline underline-offset-4 hover:text-accent';
                 <p :class="['mt-6 text-sm', muted]">
                     {{
                         $t(
-                            'On macOS, every release has a direct download. On a phone, browse now and install later on your computer.',
+                            'Every release also has a direct download. On a phone, browse now and install later on your computer.',
                         )
                     }}
                 </p>
-                <a
-                    :href="BOREA_RELEASES_URL"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    :class="[button, 'mt-8']"
-                >
-                    {{ $t('Get Borea on GitHub') }}
-                </a>
-                <p :class="['mt-4 text-sm', muted]">
-                    {{
-                        $t(
-                            'Want separate instances, updates with backups and a hint when a mod breaks the game?',
-                        )
-                    }}
-                    <Link
-                        :href="desktopApp()"
-                        class="underline underline-offset-4"
-                        >{{ $t('Try the ksamods desktop app') }}</Link
-                    >
-                </p>
+                <Link :href="desktopApp()" :class="[button, 'mt-8']">
+                    {{ $t('Get the ksamods app') }}
+                </Link>
             </div>
 
             <div :class="[card, 'p-6 sm:p-8']">
@@ -587,7 +557,7 @@ const textLink = 'text-sm underline underline-offset-4 hover:text-accent';
             </p>
         </section>
 
-        <!-- The close: credit where the data and the installer come from. -->
+        <!-- The close: credit where the data comes from. -->
         <section
             class="mt-24 border-t border-[#19140014] pt-10 dark:border-[#3E3E3A]/60"
         >
@@ -601,7 +571,7 @@ const textLink = 'text-sm underline underline-offset-4 hover:text-accent';
                     <p :class="['mt-2 max-w-2xl', muted]">
                         {{
                             $t(
-                                'ksamods.gg is built together with the KSAModding team. Every mod listing comes from their content index, and installs go through their Borea. Vehicles and saves are hosted here and listed in the same index.',
+                                'ksamods.gg is built together with the KSAModding team. Every mod listing comes from their content index. Vehicles and saves are hosted here and listed in the same index.',
                             )
                         }}
                     </p>
@@ -613,13 +583,6 @@ const textLink = 'text-sm underline underline-offset-4 hover:text-accent';
                         rel="noopener noreferrer"
                         :class="textLink"
                         >{{ $t('The content index') }}</a
-                    >
-                    <a
-                        href="https://github.com/KSAModding/Borea"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        :class="textLink"
-                        >Borea</a
                     >
                 </div>
             </div>

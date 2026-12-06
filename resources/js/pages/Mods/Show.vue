@@ -13,18 +13,13 @@ import ReviewsPanel from '@/components/mods/ReviewsPanel.vue';
 import PageMeta from '@/components/PageMeta.vue';
 import Stars from '@/components/Stars.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import {
-    BOREA_RELEASES_URL,
-    boreaInstallLink,
-    boreaModLink,
-    boreaSupported,
-} from '@/lib/borea';
 import { desktopLink, desktopSupported } from '@/lib/desktop';
 import { isMobileDevice } from '@/lib/device';
 import { formatBytes, formatDate, formatNumber, tagName } from '@/lib/format';
 import { rememberedGameVersion, rememberGameVersion } from '@/lib/gameVersion';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { desktopApp } from '@/routes';
 import { mod as modFeed } from '@/routes/feeds';
 import { edit } from '@/routes/listings';
 import { index, show } from '@/routes/mods';
@@ -119,33 +114,17 @@ const jsonLd = computed(() => {
     };
 });
 
-// Borea only handles its links on Windows and Linux, so elsewhere its buttons would do nothing.
 const { userAgent } = page.props;
 // Mods install on a desktop, so phones and tablets get a note instead of download buttons.
 const mobile = isMobileDevice(userAgent);
-const showBorea = !mobile && boreaSupported(userAgent);
-const latestStable = computed(() =>
-    props.mod.releases.find((release) => release.status === 'stable'),
-);
-// Pinned to the newest stable release; unpinned, Borea picks the newest itself.
-const boreaInstall = computed(
-    () =>
-        (latestStable.value &&
-            boreaInstallLink(props.mod.id, latestStable.value.version)) ??
-        boreaInstallLink(props.mod.id),
-);
-const boreaOpen = computed(() => boreaModLink(props.mod.id));
-// The ksamods desktop app, on the systems it runs on.
+// The ksamods desktop app, on the systems it runs on. Its mod link opens the mod's page in the app,
+// which installs the newest release that fits, with what it needs.
 const desktopOpen = computed(() =>
-    desktopSupported(userAgent) ? desktopLink('mod', props.mod.id) : null,
+    !mobile && desktopSupported(userAgent)
+        ? desktopLink('mod', props.mod.id)
+        : null,
 );
-// Each release with a Borea link pinned to it, or null when Borea could not read its version.
-const releases = computed(() =>
-    props.mod.releases.map((release) => ({
-        ...release,
-        boreaInstall: boreaInstallLink(props.mod.id, release.version),
-    })),
-);
+const releases = computed(() => props.mod.releases);
 
 // The game build the player runs, remembered from the mod list or picked here. Storage exists only
 // in the browser, so it is read after mounting, where the server render cannot differ.
@@ -465,24 +444,18 @@ const card =
             </div>
 
             <div v-if="latest" class="flex shrink-0 flex-col sm:items-end">
-                <!-- Borea first where it runs; the direct download stays in its menu. -->
+                <!-- The desktop app first where it runs; the direct download stays in its menu. -->
                 <div
-                    v-if="showBorea && boreaInstall"
+                    v-if="desktopOpen"
                     ref="installMenu"
                     class="relative flex"
                     @keydown.escape="closeInstallMenu(true)"
                 >
                     <a
-                        :href="boreaInstall"
+                        :href="desktopOpen"
                         :class="cn(primaryButton, 'flex-1 rounded-r-none')"
                     >
-                        {{
-                            latestStable
-                                ? $t('Install v:version with Borea', {
-                                      version: latestStable.version,
-                                  })
-                                : $t('Install with Borea')
-                        }}
+                        {{ $t('Install with the ksamods app') }}
                     </a>
                     <button
                         ref="installMenuToggle"
@@ -536,22 +509,15 @@ const card =
                                 >
                             </a>
                         </li>
-                        <li v-if="boreaOpen">
-                            <a :href="boreaOpen" :class="menuItem">
-                                {{ $t('Open in Borea') }}
-                            </a>
-                        </li>
                         <li
                             class="mt-1 border-t border-[#19140014] pt-1 dark:border-[#3E3E3A]/60"
                         >
-                            <a
-                                :href="BOREA_RELEASES_URL"
-                                target="_blank"
-                                rel="noopener noreferrer"
+                            <Link
+                                :href="desktopApp()"
                                 :class="[menuItem, muted]"
                             >
-                                {{ $t("Don't have Borea? Get it") }}
-                            </a>
+                                {{ $t("Don't have the ksamods app? Get it") }}
+                            </Link>
                         </li>
                     </ul>
                 </div>
@@ -581,11 +547,7 @@ const card =
 
                 <p :class="['mt-2 text-xs', muted]">
                     <template
-                        v-if="
-                            !mobile &&
-                            !(showBorea && boreaInstall) &&
-                            latest.download_size
-                        "
+                        v-if="!mobile && !desktopOpen && latest.download_size"
                         >{{ formatBytes(latest.download_size) }} ·
                     </template>
                     <template v-if="latest.game_min">{{
@@ -636,16 +598,6 @@ const card =
                         {{ $t('works with it.') }}
                     </template>
                 </p>
-                <!-- Mod links open the app's mod page today, where it installs with what the mod needs. -->
-                <a
-                    v-if="desktopOpen"
-                    :href="desktopOpen"
-                    :class="[
-                        'mt-2 text-xs underline underline-offset-4',
-                        muted,
-                    ]"
-                    >{{ $t('Open in the ksamods app') }}</a
-                >
             </div>
         </div>
 
@@ -915,13 +867,6 @@ const card =
                                             formatBytes(release.download_size)
                                         }})</template
                                     >
-                                </a>
-                                <a
-                                    v-if="showBorea && release.boreaInstall"
-                                    :href="release.boreaInstall"
-                                    class="text-xs underline underline-offset-4"
-                                >
-                                    {{ $t('Install with Borea') }}
                                 </a>
                             </div>
                             <details v-if="release.changelog" class="mt-1">

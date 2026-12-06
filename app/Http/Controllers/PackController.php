@@ -23,7 +23,7 @@ use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
- * Mod packs from the content index: a named set of mods at pinned versions, which Borea installs
+ * Mod packs from the content index: a named set of mods at pinned versions, which the ksamods app installs
  * together with their dependencies. Each pack keeps its versions, newest first.
  *
  * @phpstan-import-type Pack from ContentIndex

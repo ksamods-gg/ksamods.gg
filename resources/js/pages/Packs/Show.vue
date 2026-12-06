@@ -3,10 +3,10 @@ import { Link, usePage } from '@inertiajs/vue3';
 import ModIcon from '@/components/ModIcon.vue';
 import PageMeta from '@/components/PageMeta.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { BOREA_RELEASES_URL, boreaPackLink, boreaSupported } from '@/lib/borea';
 import { desktopLink, desktopSupported } from '@/lib/desktop';
 import { isMobileDevice } from '@/lib/device';
 import { formatDate } from '@/lib/format';
+import { desktopApp } from '@/routes';
 import { show as modShow } from '@/routes/mods';
 import { index, newVersion } from '@/routes/packs';
 import type { PackDetail } from '@/types';
@@ -14,16 +14,12 @@ import type { PackDetail } from '@/types';
 const props = defineProps<{ pack: PackDetail }>();
 
 const page = usePage();
-// Borea installs a pack from its own pack page, which this link opens; it runs on Windows and Linux.
-const borea =
-    !isMobileDevice(page.props.userAgent) &&
-    boreaSupported(page.props.userAgent)
-        ? boreaPackLink(props.pack.id)
-        : null;
 // The ksamods desktop app makes a new instance from a pack, from its next release on.
-const desktop = desktopSupported(page.props.userAgent)
-    ? desktopLink('pack', props.pack.id)
-    : null;
+const desktop =
+    !isMobileDevice(page.props.userAgent) &&
+    desktopSupported(page.props.userAgent)
+        ? desktopLink('pack', props.pack.id)
+        : null;
 
 const muted = 'text-[#706f6c] dark:text-[#A1A09A]';
 const card =
@@ -70,21 +66,19 @@ const primaryButton =
             </div>
 
             <div class="flex shrink-0 flex-col sm:items-end">
-                <a v-if="borea" :href="borea" :class="primaryButton">{{
-                    $t('Open in Borea')
+                <a v-if="desktop" :href="desktop" :class="primaryButton">{{
+                    $t('Install with the ksamods app')
                 }}</a>
                 <p :class="['mt-2 max-w-64 text-xs sm:text-right', muted]">
                     {{
                         $t(
-                            'Borea installs the pack’s mods at these versions, with everything they need.',
+                            'The ksamods app sets up a new instance with the pack’s mods at these versions, and everything they need.',
                         )
                     }}
-                    <a
-                        :href="BOREA_RELEASES_URL"
-                        target="_blank"
-                        rel="noopener noreferrer"
+                    <Link
+                        :href="desktopApp()"
                         class="underline underline-offset-4"
-                        >{{ $t('Get Borea') }}</a
+                        >{{ $t('Get the app') }}</Link
                     >
                 </p>
                 <!-- For the pack's owner; the form checks the owner record on GitHub. A plain link: it may go on to GitHub. -->
@@ -93,15 +87,6 @@ const primaryButton =
                     :href="newVersion(pack.id).url"
                     class="mt-3 text-sm underline underline-offset-4"
                     >{{ $t('Publish a new version') }}</a
-                >
-                <a
-                    v-if="desktop"
-                    :href="desktop"
-                    :class="[
-                        'mt-2 text-sm underline underline-offset-4',
-                        muted,
-                    ]"
-                    >{{ $t('Open in the ksamods app') }}</a
                 >
             </div>
         </div>

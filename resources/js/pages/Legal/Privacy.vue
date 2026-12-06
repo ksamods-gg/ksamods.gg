@@ -53,7 +53,7 @@ defineProps<{ operator: LegalOperator }>();
         <p>
             {{
                 $t(
-                    'Vehicles and saves show how often they were downloaded. A download counts when you use a download button on the site, or when a client such as Borea reports that it installed one; fetching a file by itself, such as for a preview, does not count. Each player counts once a day per listing, and since no sign-in is needed, players are told apart by IP address (for IPv6, its /64 network).',
+                    'Vehicles and saves show how often they were downloaded. A download counts when you use a download button on the site, or when an app such as the ksamods app reports that it installed one; fetching a file by itself, such as for a preview, does not count. Each player counts once a day per listing, and since no sign-in is needed, players are told apart by IP address (for IPv6, its /64 network).',
                 )
             }}
         </p>

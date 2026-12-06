@@ -4,7 +4,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { device } from '@/routes/passport';
 
 /**
- * Where a player types the code a client such as Borea shows, to sign it in (RFC 8628).
+ * Where a player types the code an app such as the ksamods app shows, to sign it in (RFC 8628).
  */
 defineProps<{
     code: string | null;
@@ -54,7 +54,7 @@ const card =
                 <p :class="['mt-1 mb-6 text-sm', muted]">
                     {{
                         $t(
-                            'Enter the code your client shows, such as Borea when you share a vehicle or save.',
+                            'Enter the code your app shows, such as the ksamods app when you sign in to it.',
                         )
                     }}
                 </p>

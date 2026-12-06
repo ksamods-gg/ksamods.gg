@@ -250,14 +250,22 @@ class DesktopController extends Controller
     public function sharedInstance(string $id): JsonResponse
     {
         $instance = SyncedInstance::with('user')->where('share_slug', $id)->firstOrFail();
-        $data = json_decode($instance->data, true);
+        // Decoded as objects, so an empty {} (no profiles, a profile without mods) stays {}.
+        $data = json_decode($instance->data);
+        $kept = (object) [];
+
+        foreach (['format', 'mods', 'loader', 'profiles'] as $key) {
+            if ($data instanceof \stdClass && property_exists($data, $key)) {
+                $kept->{$key} = $data->{$key};
+            }
+        }
 
         return response()->json([
             'name' => $instance->name,
             'owner' => $instance->user?->name,
             'updated_at' => $instance->updated_at?->toIso8601String(),
             'url' => route('instances.show', $id),
-            'data' => (object) array_intersect_key(is_array($data) ? $data : [], array_flip(['format', 'mods', 'loader', 'profiles'])),
+            'data' => $kept,
         ]);
     }
 
