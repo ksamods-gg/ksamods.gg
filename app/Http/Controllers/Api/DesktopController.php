@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\PackController;
 use App\Models\Follow;
 use App\Models\Review;
+use App\Models\Share;
 use App\Models\SyncedInstance;
 use App\Support\ContentIndex;
 use App\Support\ModSocial;
@@ -13,7 +14,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Notifications\Events\BroadcastNotificationCreated;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -57,6 +61,8 @@ class DesktopController extends Controller
             'version' => $validated['version'],
             'game_version' => $validated['game_version'] ?? null,
             'alongside' => json_encode(array_values($validated['alongside'])),
+            // A hash that changes daily: it counts different reporters, and leads back to nobody.
+            'reporter' => hash_hmac('sha256', Share::downloader((string) $request->ip()).'|'.now()->toDateString(), (string) config('app.key')),
             'created_at' => now(),
         ]);
 
@@ -167,7 +173,7 @@ class DesktopController extends Controller
     public function instances(Request $request): JsonResponse
     {
         return response()->json(SyncedInstance::where('user_id', $request->user()->id)->orderBy('name')->get()
-            ->map(fn (SyncedInstance $instance) => ['name' => $instance->name, 'updated_at' => $instance->updated_at?->toIso8601String()]));
+            ->map(fn (SyncedInstance $instance) => ['name' => $instance->name, 'updated_at' => $instance->updated_at?->toIso8601String(), 'shared' => $instance->share_slug]));
     }
 
     public function instance(Request $request, string $name): JsonResponse
@@ -213,6 +219,74 @@ class DesktopController extends Controller
         SyncedInstance::where('user_id', $request->user()->id)->where('name', $name)->delete();
 
         return response()->noContent();
+    }
+
+    /**
+     * Shares a kept instance: its mods and loader get a public page, and other players' apps can
+     * set it up from its id. Sharing again keeps the same id.
+     */
+    public function shareInstance(Request $request, string $name): JsonResponse
+    {
+        $instance = SyncedInstance::where('user_id', $request->user()->id)->where('name', $name)->firstOrFail();
+        $instance->forceFill(['share_slug' => $instance->share_slug ?? Str::random(24)])->save();
+
+        return response()->json(['id' => $instance->share_slug, 'url' => route('instances.show', $instance->share_slug)]);
+    }
+
+    /**
+     * Stops sharing: the id and its page stop working, and sharing again makes a new one.
+     */
+    public function unshareInstance(Request $request, string $name): Response
+    {
+        SyncedInstance::where('user_id', $request->user()->id)->where('name', $name)->update(['share_slug' => null]);
+
+        return response()->noContent();
+    }
+
+    /**
+     * A shared instance, for any player's app to set up. No sign-in. Its game settings and launch
+     * arguments stay with its owner: only its mods, loader and profiles.
+     */
+    public function sharedInstance(string $id): JsonResponse
+    {
+        $instance = SyncedInstance::with('user')->where('share_slug', $id)->firstOrFail();
+        $data = json_decode($instance->data, true);
+
+        return response()->json([
+            'name' => $instance->name,
+            'owner' => $instance->user?->name,
+            'updated_at' => $instance->updated_at?->toIso8601String(),
+            'url' => route('instances.show', $id),
+            'data' => (object) array_intersect_key(is_array($data) ? $data : [], array_flip(['format', 'mods', 'loader', 'profiles'])),
+        ]);
+    }
+
+    /**
+     * Where the app listens for the player's notifications as they happen, as the site's bell does:
+     * Reverb (the Pusher protocol), on a private channel the app authorizes with broadcasting/auth.
+     */
+    public function realtime(Request $request): JsonResponse
+    {
+        $options = config('broadcasting.connections.reverb.options');
+
+        return response()->json([
+            'key' => config('broadcasting.connections.reverb.key'),
+            'host' => $options['host'] ?? null,
+            'port' => (int) ($options['port'] ?? 443),
+            'scheme' => $options['scheme'] ?? 'https',
+            'auth_endpoint' => route('desktop.broadcasting.auth'),
+            'channel' => 'private-App.Models.User.'.$request->user()->id,
+            'event' => BroadcastNotificationCreated::class,
+        ]);
+    }
+
+    /**
+     * Authorizes the app's subscription to the player's private channel with its bearer token, as
+     * a browser does with its session at /broadcasting/auth.
+     */
+    public function broadcastingAuth(Request $request): mixed
+    {
+        return Broadcast::auth($request);
     }
 
     /**

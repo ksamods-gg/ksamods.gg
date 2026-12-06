@@ -7,6 +7,7 @@ import Gallery from '@/components/mods/Gallery.vue';
 import ModRelationGroups from '@/components/mods/ModRelationGroups.vue';
 import PageMeta from '@/components/PageMeta.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { desktopLink, desktopSupported } from '@/lib/desktop';
 import { isMobileDevice } from '@/lib/device';
 import { formatBytes, formatDate, formatNumber } from '@/lib/format';
 import { liveDownloads } from '@/lib/liveDownloads';
@@ -95,6 +96,10 @@ function counted(version: string): void {
 
 // A vehicle or save goes into the game's folders on a desktop, so phones get a note instead.
 const mobile = isMobileDevice(page.props.userAgent);
+// The ksamods desktop app installs it with the mods it needs, from its next release on.
+const desktop = desktopSupported(page.props.userAgent)
+    ? desktopLink(kind, props.share.id)
+    : null;
 
 // The same groups as a mod's dependencies.
 const dependencyKinds = computed<Record<string, string>>(() => ({
@@ -356,6 +361,15 @@ const card =
                         )
                     }}
                 </p>
+                <a
+                    v-if="desktop"
+                    :href="desktop"
+                    :class="[
+                        'mt-2 text-xs underline underline-offset-4',
+                        muted,
+                    ]"
+                    >{{ $t('Open in the ksamods app') }}</a
+                >
                 <p
                     v-if="!mobile"
                     :class="['mt-1 max-w-64 text-xs sm:text-right', muted]"

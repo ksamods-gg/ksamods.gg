@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminShareController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\DesktopAppController;
 use App\Http\Controllers\DigestController;
 use App\Http\Controllers\DiscordAuthController;
 use App\Http\Controllers\FeedController;
@@ -38,6 +39,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/packs/{id}/new-version', [PackController::class, 'newVersion'])->name('packs.new-version');
 });
 Route::get('/packs/{id}', [PackController::class, 'show'])->name('packs.show');
+// A desktop app instance its player shares, at a link nobody can guess.
+Route::get('/instances/{slug}', [InstanceController::class, 'show'])->where('slug', '[A-Za-z0-9]{24}')->name('instances.show');
+// The ksamods desktop app: what it does, and its downloads.
+Route::get('/app', DesktopAppController::class)->name('desktop-app');
 Route::get('/privacy', [LegalController::class, 'privacy'])->name('privacy');
 Route::get('/terms', [LegalController::class, 'terms'])->name('terms');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
@@ -93,6 +98,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/settings/apps/{id}', [SessionController::class, 'destroyApp'])->name('settings.apps.destroy');
     Route::get('/settings/instances', [InstanceController::class, 'index'])->name('settings.instances');
     Route::delete('/settings/instances/{instance}', [InstanceController::class, 'destroy'])->name('settings.instances.destroy');
+    Route::post('/settings/instances/{instance}/share', [InstanceController::class, 'share'])->name('settings.instances.share');
+    Route::delete('/settings/instances/{instance}/share', [InstanceController::class, 'unshare'])->name('settings.instances.unshare');
     Route::get('/settings/profile', [ProfileController::class, 'edit'])->name('settings.profile');
     Route::put('/settings/profile', [ProfileController::class, 'update'])->middleware('throttle:social')->name('settings.profile.update');
     Route::get('/settings/notifications', [DigestController::class, 'show'])->name('settings.notifications');

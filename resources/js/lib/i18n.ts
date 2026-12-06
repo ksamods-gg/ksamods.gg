@@ -9,11 +9,21 @@ export function t(
     text: string,
     replace: Record<string, string | number> = {},
 ): string {
-    const translations = usePage().props.translations as
-        | Record<string, string>
-        | undefined;
-    // In one pass and by whole names, so :page leaves :pages alone and a filled-in value is
-    // never filled in again.
+    return translate(
+        text,
+        replace,
+        usePage().props.translations as Record<string, string> | undefined,
+    );
+}
+
+// What t() shows, given the page's translations: the translation or the English text, with its
+// placeholders filled in one pass and by whole names, so :page leaves :pages alone and a
+// filled-in value is never filled in again.
+export function translate(
+    text: string,
+    replace: Record<string, string | number>,
+    translations: Record<string, string> | undefined,
+): string {
     return (translations?.[text] ?? text).replace(
         /:([A-Za-z_][A-Za-z0-9_]*)/g,
         (placeholder, name: string) =>

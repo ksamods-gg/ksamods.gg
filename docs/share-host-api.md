@@ -512,24 +512,29 @@ and can sign it out there; the next request then answers `401`.
 Requests and answers are JSON, except the pack icon (multipart, below). Send
 `Accept: application/json`.
 
-| Endpoint                     | Sign-in | Does                                                      |
-| ---------------------------- | ------- | --------------------------------------------------------- |
-| `GET ratings`                | no      | Every rated mod's average and count                       |
-| `POST crash-hints`           | no      | Notes that a launch failed and which mod the app blamed   |
-| `GET me`                     | yes     | The signed-in player                                      |
-| `GET reviews`                | yes     | The player's own ratings and reviews                      |
-| `PUT reviews/{id}`           | yes     | Rates a mod, with an optional review                      |
-| `DELETE reviews/{id}`        | yes     | Removes the player's rating and review of a mod           |
-| `GET follows`                | yes     | What the player follows                                   |
-| `PUT follows/{kind}/{id}`    | yes     | Follows a mod, vehicle or save                            |
-| `DELETE follows/{kind}/{id}` | yes     | Stops following it                                        |
-| `GET notifications`          | yes     | The player's 50 newest notifications                      |
-| `POST notifications/read`    | yes     | Marks them all read                                       |
-| `GET instances`              | yes     | The instances kept on the account, without their contents |
-| `GET instances/{name}`       | yes     | One instance, with its contents                           |
-| `PUT instances/{name}`       | yes     | Keeps an instance, replacing one with that name           |
-| `DELETE instances/{name}`    | yes     | Removes it from the account                               |
-| `POST packs`                 | yes     | Publishes a mod pack, or its next version                 |
+| Endpoint                        | Sign-in | Does                                                          |
+| ------------------------------- | ------- | ------------------------------------------------------------- |
+| `GET ratings`                   | no      | Every rated mod's average and count                           |
+| `POST crash-hints`              | no      | Notes that a launch failed and which mod the app blamed       |
+| `GET me`                        | yes     | The signed-in player                                          |
+| `GET reviews`                   | yes     | The player's own ratings and reviews                          |
+| `PUT reviews/{id}`              | yes     | Rates a mod, with an optional review                          |
+| `DELETE reviews/{id}`           | yes     | Removes the player's rating and review of a mod               |
+| `GET follows`                   | yes     | What the player follows                                       |
+| `PUT follows/{kind}/{id}`       | yes     | Follows a mod, vehicle or save                                |
+| `DELETE follows/{kind}/{id}`    | yes     | Stops following it                                            |
+| `GET notifications`             | yes     | The player's 50 newest notifications                          |
+| `POST notifications/read`       | yes     | Marks them all read                                           |
+| `GET instances`                 | yes     | The instances kept on the account, without their contents     |
+| `GET instances/{name}`          | yes     | One instance, with its contents                               |
+| `PUT instances/{name}`          | yes     | Keeps an instance, replacing one with that name               |
+| `DELETE instances/{name}`       | yes     | Removes it from the account                                   |
+| `POST instances/{name}/share`   | yes     | Shares it: a public page, and an id other apps set it up from |
+| `DELETE instances/{name}/share` | yes     | Stops sharing it                                              |
+| `GET shared-instances/{id}`     | no      | A shared instance, to set up                                  |
+| `GET realtime`                  | yes     | Where to listen for the player's notifications as they happen |
+| `POST broadcasting/auth`        | yes     | Authorizes listening on the player's private channel          |
+| `POST packs`                    | yes     | Publishes a mod pack, or its next version                     |
 
 ### Ratings: `GET ratings`
 
@@ -628,7 +633,13 @@ instances on the site counts the entries of `mods` (and those with `"enabled": f
 `GET instances` answers the names, without contents:
 
 ```json
-[{ "name": "My Career", "updated_at": "2026-12-06T12:00:00+00:00" }]
+[
+    {
+        "name": "My Career",
+        "updated_at": "2026-12-06T12:00:00+00:00",
+        "shared": null
+    }
+]
 ```
 
 `GET instances/{name}` answers one with its contents, or `404`:
@@ -650,6 +661,61 @@ and answers its `name` and `updated_at`.
 `data` is at most 512 KB, and an account keeps at most 50 instances; past either, it answers `422`.
 `DELETE instances/{name}` answers `204`, also when there was none. The player can also see and
 delete kept instances on the site, under Settings → Desktop instances.
+
+### Sharing an instance: `instances/{name}/share`
+
+`POST instances/{name}/share` shares a kept instance and answers its id, 24 letters and digits,
+and its public page:
+
+```json
+{ "id": "k3Xq…", "url": "https://ksamods.gg/instances/k3Xq…" }
+```
+
+Sharing it again answers the same id; keep it first with `PUT instances/{name}` so the shared copy
+is current. `GET instances` gives each kept instance's id under `shared`, or `null`.
+`DELETE instances/{name}/share` stops sharing and answers `204`: the id and its page stop working,
+and sharing again makes a new id. The player can also share and stop sharing on the site.
+
+`GET shared-instances/{id}`, with no sign-in, answers a shared instance for any player's app to set
+up, or `404` once it is no longer shared:
+
+```json
+{
+    "name": "My Career",
+    "owner": "SafeShows",
+    "updated_at": "2026-12-06T12:00:00+00:00",
+    "url": "https://ksamods.gg/instances/k3Xq…",
+    "data": { "format": 1, "mods": { … }, "loader": { … }, "profiles": { … } }
+}
+```
+
+`owner` is the owner's display name. `data` is the kept instance without `settings` and
+`launch_args`, which stay with its owner. The public page and `ksamods://instance/{id}` links name
+the same id.
+
+### Live notifications: `realtime`
+
+The site's bell updates as notifications arrive, over Reverb (the Pusher protocol). The app can
+listen on the same channel instead of polling `GET notifications`. `GET realtime` says where:
+
+```json
+{
+    "key": "…",
+    "host": "ws.ksamods.gg",
+    "port": 443,
+    "scheme": "https",
+    "auth_endpoint": "https://ksamods.gg/api/app/v1/broadcasting/auth",
+    "channel": "private-App.Models.User.42",
+    "event": "Illuminate\Notifications\Events\BroadcastNotificationCreated"
+}
+```
+
+Connect to `wss://{host}:{port}/app/{key}?protocol=7`, and when `pusher:connection_established`
+gives the `socket_id`, post `socket_id` and `channel_name` to `auth_endpoint` with the bearer
+token. It answers `{ "auth": … }` to subscribe with, and `403` for any other player's channel.
+Each `event` on the channel carries one notification: the members of its `data` in
+`GET notifications`, with its `id` and `type`. Events sent while the app was not connected are not
+sent again, so fetch `GET notifications` after connecting and after every reconnect.
 
 ### Packs: `POST packs`
 

@@ -175,10 +175,11 @@ class ModController extends Controller
 
     /**
      * Failed launches the desktop app blamed on each of these mods in the last 30 days: how many,
-     * by version, and the mods most often on alongside. Only the mods' managers see these.
+     * by version, and the mods most often on alongside, how many people sent them and on which game
+     * builds. Managers see these on My mods; a mod's page shows them once enough people agree.
      *
      * @param  list<string>  $ids
-     * @return array<string, array{total: int, versions: list<array{version: string, count: int}>, alongside: list<array{mod: string, count: int}>}>
+     * @return array<string, array{total: int, reporters: int, versions: list<array{version: string, count: int}>, alongside: list<array{mod: string, count: int}>, games: list<string>}>
      */
     private function crashHints(array $ids): array
     {
@@ -188,10 +189,11 @@ class ModController extends Controller
             ->where('created_at', '>=', now()->subDays(30))
             ->latest('id')
             ->limit(2000)
-            ->get(['listing_id', 'version', 'alongside'])
+            ->get(['listing_id', 'version', 'game_version', 'alongside', 'reporter'])
             ->groupBy('listing_id')
             ->map(fn (Collection $hints) => [
                 'total' => $hints->count(),
+                'reporters' => $hints->pluck('reporter')->filter()->unique()->count(),
                 'versions' => array_values($hints->countBy('version')->sortDesc()
                     ->map(fn (int $count, string $version) => ['version' => $version, 'count' => $count])->all()),
                 'alongside' => array_values($hints->flatMap(fn (object $hint) => array_map(
@@ -199,8 +201,33 @@ class ModController extends Controller
                     json_decode($hint->alongside, true) ?: [],
                 ))->countBy()->sortDesc()->take(3)
                     ->map(fn (int $count, string $mod) => ['mod' => $mod, 'count' => $count])->all()),
+                'games' => array_values($hints->pluck('game_version')->filter()->countBy()->sortDesc()->keys()->take(3)->map(fn ($game) => (string) $game)->all()),
             ])
             ->all();
+    }
+
+    /**
+     * Failed launches the desktop app blamed on the mod, for its page, once enough people agree:
+     * at least five in 30 days from at least three different reporters. Null until then, so one
+     * person cannot make a mod look broken.
+     *
+     * @param  Collection<string, string>  $names
+     * @return array{total: int, versions: list<array{version: string, count: int}>, alongside: list<array{id: string, name: string, count: int}>, games: list<string>}|null
+     */
+    public function problems(string $id, Collection $names): ?array
+    {
+        $hints = $this->crashHints([$id])[$id] ?? null;
+
+        if ($hints === null || $hints['total'] < 5 || $hints['reporters'] < 3) {
+            return null;
+        }
+
+        return [
+            'total' => $hints['total'],
+            'versions' => $hints['versions'],
+            'alongside' => array_map(fn (array $other) => ['id' => $other['mod'], 'name' => $names[$other['mod']] ?? $other['mod'], 'count' => $other['count']], $hints['alongside']),
+            'games' => $hints['games'],
+        ];
     }
 
     public function show(Request $request, string $id): Response
@@ -214,6 +241,7 @@ class ModController extends Controller
         $listingIcons = $listings->mapWithKeys(fn (array $listing) => [$listing['id'] => $listing['authored']['images']['icon']['url'] ?? null]);
 
         return Inertia::render('Mods/Show', [
+            'problems' => $this->problems($listing['id'], $listingNames),
             'mod' => [
                 'id' => $listing['id'],
                 'type' => $authored['type'],

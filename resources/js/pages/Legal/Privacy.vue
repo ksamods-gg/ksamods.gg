@@ -252,14 +252,14 @@ defineProps<{ operator: LegalOperator }>();
         <p>
             {{
                 $t(
-                    'Mod crash hints go to ksamods.gg. They are not linked to an account and their IP address is not stored. The managers of the blamed mod see how many there were, by version, and which other mods were most often on, on their My mods page. Each hint is deleted after 90 days.',
+                    'Mod crash hints go to ksamods.gg. They are not linked to an account and their IP address is not stored: each keeps only a hash of it that changes every day and cannot be turned back into it, which tells how many different people reported a mod. The managers of the blamed mod see how many hints there were, by version, and which other mods were most often on, on their My mods page. Once at least three different people reported a mod in 30 days, its page shows the same summary to everyone. Each hint is deleted after 90 days.',
                 )
             }}
         </p>
         <p>
             {{
                 $t(
-                    'When you sign in to ksamods.gg in the app, the app uses your account for what you ask of it there: rating mods, following them, reading your notifications, publishing packs and shared vehicles and saves, and keeping instances on your account. A kept instance holds its name, its mods with their versions and which are on, its mod profiles, its mod loader and its game settings (such as graphics, controls and sound), so you can set it up on another computer. You can see your kept instances under Desktop instances in your settings. One stays until you delete it there or in the app, or delete your account.',
+                    'When you sign in to ksamods.gg in the app, the app uses your account for what you ask of it there: rating mods, following them, reading your notifications, publishing packs and shared vehicles and saves, and keeping instances on your account. A kept instance holds its name, its mods with their versions and which are on, its mod profiles, its mod loader and its game settings (such as graphics, controls and sound), so you can set it up on another computer. You can see your kept instances under Desktop instances in your settings. One stays until you delete it there or in the app, or delete your account. If you share one, anyone with its link sees its name, your display name, its mods with their versions, its mod profiles and its mod loader, but never its game settings or launch arguments; the link stops working when you stop sharing it.',
                 )
             }}
         </p>

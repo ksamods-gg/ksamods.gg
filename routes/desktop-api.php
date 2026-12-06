@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
  */
 Route::get('/ratings', [DesktopController::class, 'ratings'])->middleware('throttle:desktop')->name('desktop.ratings');
 Route::post('/crash-hints', [DesktopController::class, 'crashHint'])->middleware('throttle:crash-hints')->name('desktop.crash-hints');
+Route::get('/shared-instances/{id}', [DesktopController::class, 'sharedInstance'])->where('id', '[A-Za-z0-9]{24}')->middleware('throttle:desktop')->name('desktop.shared-instances.show');
 
 Route::middleware(['auth:api', 'throttle:desktop'])->group(function () {
     Route::get('/me', [DesktopController::class, 'me'])->name('desktop.me');
@@ -29,6 +30,11 @@ Route::middleware(['auth:api', 'throttle:desktop'])->group(function () {
     Route::get('/instances/{name}', [DesktopController::class, 'instance'])->where('name', '[^/]{1,100}')->name('desktop.instances.show');
     Route::put('/instances/{name}', [DesktopController::class, 'keepInstance'])->where('name', '[^/]{1,100}')->name('desktop.instances.save');
     Route::delete('/instances/{name}', [DesktopController::class, 'forgetInstance'])->where('name', '[^/]{1,100}')->name('desktop.instances.destroy');
+    Route::post('/instances/{name}/share', [DesktopController::class, 'shareInstance'])->where('name', '[^/]{1,100}')->name('desktop.instances.share');
+    Route::delete('/instances/{name}/share', [DesktopController::class, 'unshareInstance'])->where('name', '[^/]{1,100}')->name('desktop.instances.unshare');
+
+    Route::get('/realtime', [DesktopController::class, 'realtime'])->name('desktop.realtime');
+    Route::post('/broadcasting/auth', [DesktopController::class, 'broadcastingAuth'])->name('desktop.broadcasting.auth');
 
     Route::post('/packs', [DesktopController::class, 'publishPack'])->middleware('throttle:share-uploads')->name('desktop.packs');
 });

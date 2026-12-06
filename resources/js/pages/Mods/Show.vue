@@ -19,6 +19,7 @@ import {
     boreaModLink,
     boreaSupported,
 } from '@/lib/borea';
+import { desktopLink, desktopSupported } from '@/lib/desktop';
 import { isMobileDevice } from '@/lib/device';
 import { formatBytes, formatDate, formatNumber, tagName } from '@/lib/format';
 import { rememberedGameVersion, rememberGameVersion } from '@/lib/gameVersion';
@@ -38,6 +39,13 @@ const props = defineProps<{
     // Listings whose newest release needs this one.
     dependents: Dependent[];
     gameVersions: GameVersion[];
+    // Failed launches the desktop app blamed on this mod, once enough players agree.
+    problems: {
+        total: number;
+        versions: { version: string; count: number }[];
+        alongside: { id: string; name: string; count: number }[];
+        games: string[];
+    } | null;
     following: boolean;
     dependencyTree: {
         nodes: TreeNode[];
@@ -127,6 +135,10 @@ const boreaInstall = computed(
         boreaInstallLink(props.mod.id),
 );
 const boreaOpen = computed(() => boreaModLink(props.mod.id));
+// The ksamods desktop app, on the systems it runs on.
+const desktopOpen = computed(() =>
+    desktopSupported(userAgent) ? desktopLink('mod', props.mod.id) : null,
+);
 // Each release with a Borea link pinned to it, or null when Borea could not read its version.
 const releases = computed(() =>
     props.mod.releases.map((release) => ({
@@ -624,8 +636,67 @@ const card =
                         {{ $t('works with it.') }}
                     </template>
                 </p>
+                <!-- Mod links open the app's mod page today, where it installs with what the mod needs. -->
+                <a
+                    v-if="desktopOpen"
+                    :href="desktopOpen"
+                    :class="[
+                        'mt-2 text-xs underline underline-offset-4',
+                        muted,
+                    ]"
+                    >{{ $t('Open in the ksamods app') }}</a
+                >
             </div>
         </div>
+
+        <!-- Failed launches the desktop app blamed on this mod, once at least three people report them. -->
+        <section
+            v-if="problems"
+            role="note"
+            class="mb-6 rounded-lg border border-[#f5300340] bg-[#fff8f5] p-4 text-sm dark:border-[#FF443340] dark:bg-[#1D0A05]"
+        >
+            <h2 class="font-semibold">{{ $t('Reported problems') }}</h2>
+            <p class="mt-1">
+                {{
+                    $t(
+                        'The ksamods desktop app blamed this mod for :count failed game launches in the last 30 days, sent by several players.',
+                        { count: problems.total },
+                    )
+                }}
+                <template v-if="problems.versions.length">
+                    {{
+                        $t('Most were with version :version.', {
+                            version: problems.versions[0].version,
+                        })
+                    }}
+                </template>
+            </p>
+            <p v-if="problems.alongside.length" :class="['mt-1', muted]">
+                {{ $t('Often on at the same time:') }}
+                <template
+                    v-for="(other, i) in problems.alongside"
+                    :key="other.id"
+                    ><template v-if="i > 0">, </template
+                    ><Link :href="show(other.id)" class="underline">{{
+                        other.name
+                    }}</Link></template
+                >.
+                <template v-if="problems.games.length">
+                    {{
+                        $t('On game :games.', {
+                            games: problems.games.join(', '),
+                        })
+                    }}
+                </template>
+            </p>
+            <p :class="['mt-1 text-xs', muted]">
+                {{
+                    $t(
+                        'A hint, not a verdict: a crash blamed on a mod can come from another one.',
+                    )
+                }}
+            </p>
+        </section>
 
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
             <div class="min-w-0">

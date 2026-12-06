@@ -13,6 +13,7 @@ import {
 } from '@/lib/borea';
 import { isMobileDevice } from '@/lib/device';
 import { formatNumber } from '@/lib/format';
+import { desktopApp } from '@/routes';
 import { create } from '@/routes/listings';
 import { index, show } from '@/routes/mods';
 import { create as shareCreate, index as sharesIndex } from '@/routes/shares';
@@ -472,6 +473,18 @@ const textLink = 'text-sm underline underline-offset-4 hover:text-accent';
                 >
                     {{ $t('Get Borea on GitHub') }}
                 </a>
+                <p :class="['mt-4 text-sm', muted]">
+                    {{
+                        $t(
+                            'Want separate instances, updates with backups and a hint when a mod breaks the game?',
+                        )
+                    }}
+                    <Link
+                        :href="desktopApp()"
+                        class="underline underline-offset-4"
+                        >{{ $t('Try the ksamods desktop app') }}</Link
+                    >
+                </p>
             </div>
 
             <div :class="[card, 'p-6 sm:p-8']">

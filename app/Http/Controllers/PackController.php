@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SyncedInstance;
 use App\Support\ContentIndex;
 use App\Support\ListingPullRequest;
 use App\Support\PackRules;
@@ -73,9 +74,20 @@ class PackController extends Controller
     /**
      * The form for a new pack.
      */
+    /**
+     * The form for a new pack; with ?instance=<id>, one of the player's shared desktop instances,
+     * it starts with that instance's mods that are on.
+     */
     public function create(Request $request): Response
     {
-        return $this->form($request, null);
+        $instance = $request->filled('instance')
+            ? SyncedInstance::where('user_id', $request->user()->id)->where('share_slug', (string) $request->query('instance'))->first()
+            : null;
+
+        return $this->form($request, null, $instance === null ? [] : array_values(array_map(
+            fn (array $mod) => ['id' => $mod['id'], 'version' => $mod['version']],
+            array_filter($instance->mods(), fn (array $mod) => $mod['enabled']),
+        )));
     }
 
     /**
@@ -107,10 +119,17 @@ class PackController extends Controller
         $rules = PackRules::fromIndex();
         $missing = $rules->missing($mods);
 
+        // Pinned mods the desktop app's players report launch failures for, as their pages show.
+        $reported = collect([...$mods, ...$missing['pins']])
+            ->map(fn (array $pin) => [$pin['id'], app(ModController::class)->problems($pin['id'], collect())])
+            ->filter(fn (array $pair) => $pair[1] !== null)
+            ->map(fn (array $pair) => __(':mod has reported problems: :count failed game launches in the last 30 days. See its page before you pin it.', ['mod' => $pair[0], 'count' => $pair[1]['total']]))
+            ->values()->all();
+
         return response()->json([
             ...$rules->check([...$mods, ...$missing['pins']]),
             'adds' => $missing['pins'],
-            'unresolved' => $missing['notes'],
+            'unresolved' => [...$missing['notes'], ...$reported],
             'game_min' => $rules->gameMin([...$mods, ...$missing['pins']]),
         ]);
     }
@@ -245,8 +264,9 @@ class PackController extends Controller
      * The form, empty or filled from a pack's newest version with the next patch version.
      *
      * @param  Pack|null  $pack
+     * @param  list<array{id: string, version: string}>  $start
      */
-    private function form(Request $request, ?array $pack): Response
+    private function form(Request $request, ?array $pack, array $start = []): Response
     {
         $snapshot = ContentIndex::snapshot();
         $authored = $pack['versions'][0]['authored'] ?? null;
@@ -268,6 +288,8 @@ class PackController extends Controller
                 'icon' => $authored['images']['icon']['url'] ?? null,
                 'mods' => $authored['mods'] ?? [],
             ],
+            // Pins a new pack starts with, such as a shared instance's mods.
+            'start' => $start,
             'canOpenPullRequests' => $request->user()->canOpenPullRequests(),
             // Every listed mod with its releases, newest first; a yanked release cannot be pinned.
             'mods' => collect($snapshot['listings'])

@@ -4,6 +4,7 @@ import ModIcon from '@/components/ModIcon.vue';
 import PageMeta from '@/components/PageMeta.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { BOREA_RELEASES_URL, boreaPackLink, boreaSupported } from '@/lib/borea';
+import { desktopLink, desktopSupported } from '@/lib/desktop';
 import { isMobileDevice } from '@/lib/device';
 import { formatDate } from '@/lib/format';
 import { show as modShow } from '@/routes/mods';
@@ -19,6 +20,10 @@ const borea =
     boreaSupported(page.props.userAgent)
         ? boreaPackLink(props.pack.id)
         : null;
+// The ksamods desktop app makes a new instance from a pack, from its next release on.
+const desktop = desktopSupported(page.props.userAgent)
+    ? desktopLink('pack', props.pack.id)
+    : null;
 
 const muted = 'text-[#706f6c] dark:text-[#A1A09A]';
 const card =
@@ -88,6 +93,15 @@ const primaryButton =
                     :href="newVersion(pack.id).url"
                     class="mt-3 text-sm underline underline-offset-4"
                     >{{ $t('Publish a new version') }}</a
+                >
+                <a
+                    v-if="desktop"
+                    :href="desktop"
+                    :class="[
+                        'mt-2 text-sm underline underline-offset-4',
+                        muted,
+                    ]"
+                    >{{ $t('Open in the ksamods app') }}</a
                 >
             </div>
         </div>

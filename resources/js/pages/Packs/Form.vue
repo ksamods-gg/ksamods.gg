@@ -37,6 +37,8 @@ const props = defineProps<{
         icon: string | null;
         mods: { id: string; version: string }[];
     } | null;
+    // Pins a new pack starts with, such as a shared instance's mods.
+    start: { id: string; version: string }[];
     canOpenPullRequests: boolean;
     mods: PickableMod[];
     tags: { tag: string; name: string }[];
@@ -46,7 +48,9 @@ const props = defineProps<{
 const byId = computed(
     () => new Map(props.mods.map((mod) => [mod.id.toLowerCase(), mod])),
 );
-const pins = ref<Pin[]>(props.pack?.mods.map((pin) => ({ ...pin })) ?? []);
+const pins = ref<Pin[]>(
+    (props.pack?.mods ?? props.start).map((pin) => ({ ...pin })),
+);
 const gameMin = ref(props.pack?.game_min ?? '');
 const choice = ref('');
 const checking = ref(false);

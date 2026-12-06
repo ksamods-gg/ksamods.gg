@@ -31,6 +31,7 @@ import {
     terms,
 } from '@/routes';
 import { dashboard as adminDashboard } from '@/routes/admin';
+import { desktopApp } from '@/routes';
 import { create } from '@/routes/listings';
 import { index, mine } from '@/routes/mods';
 import { open as openNotification } from '@/routes/notifications';
@@ -465,6 +466,9 @@ if (page.props.auth.user) {
                 }}</Link>
                 <Link :href="policy()" class="hover:underline">{{
                     $t('Host policy')
+                }}</Link>
+                <Link :href="desktopApp()" class="hover:underline">{{
+                    $t('Desktop app')
                 }}</Link>
                 <Link :href="translateIndex()" class="hover:underline">{{
                     $t('Help translate')

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { formatBytes, formatDate } from '@/lib/format';
 import { t } from '@/lib/i18n';
-import { destroy } from '@/routes/settings/instances';
+import { destroy, share, unshare } from '@/routes/settings/instances';
 
 defineProps<{
     instances: {
@@ -14,6 +14,8 @@ defineProps<{
         enabled: number;
         loader: string | null;
         size: number;
+        // Its public page while it is shared; null otherwise.
+        shared_url: string | null;
     }[];
 }>();
 
@@ -35,6 +37,8 @@ function remove(id: number, name: string): void {
 const muted = 'text-[#706f6c] dark:text-[#A1A09A]';
 const heading =
     'mb-4 border-b border-[#19140014] pb-2 text-xl font-semibold tracking-tight dark:border-[#3E3E3A]/60';
+const plainButton =
+    'shrink-0 rounded-md border border-[#19140035] px-3 py-1.5 text-sm hover:border-[#1915014a] dark:border-[#3E3E3A] dark:hover:border-[#62605b]';
 const button =
     'shrink-0 rounded-md border border-[#19140035] px-3 py-1.5 text-sm text-[#f53003] hover:border-[#1915014a] dark:border-[#3E3E3A] dark:text-[#FF4433] dark:hover:border-[#62605b]';
 </script>
@@ -101,13 +105,40 @@ const button =
                             >
                         </p>
                     </div>
-                    <button
-                        type="button"
-                        :class="button"
-                        @click="remove(instance.id, instance.name)"
-                    >
-                        {{ $t('Delete') }}
-                    </button>
+                    <div class="flex shrink-0 items-center gap-2">
+                        <Link
+                            :href="
+                                instance.shared_url
+                                    ? unshare(instance.id)
+                                    : share(instance.id)
+                            "
+                            as="button"
+                            preserve-scroll
+                            :class="plainButton"
+                        >
+                            {{
+                                instance.shared_url
+                                    ? $t('Stop sharing')
+                                    : $t('Share')
+                            }}
+                        </Link>
+                        <button
+                            type="button"
+                            :class="button"
+                            @click="remove(instance.id, instance.name)"
+                        >
+                            {{ $t('Delete') }}
+                        </button>
+                    </div>
+                    <!-- Anyone with this link sees its mods and loader, never its settings. -->
+                    <p v-if="instance.shared_url" class="w-full text-xs">
+                        <span :class="muted">{{ $t('Shared at') }}</span>
+                        <a
+                            :href="instance.shared_url"
+                            class="ml-1 break-all underline underline-offset-4"
+                            >{{ instance.shared_url }}</a
+                        >
+                    </p>
                 </li>
             </ul>
             <p
