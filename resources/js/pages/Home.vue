@@ -135,12 +135,22 @@ const textLink = 'text-sm underline underline-offset-4 hover:text-accent';
                         <span class="font-semibold">{{
                             $t('Vehicles & saves')
                         }}</span>
-                        <span :class="['mt-0.5 text-sm', muted]">{{
-                            $t(':vehicles vehicles, :saves saves', {
-                                vehicles: counts.vehicles,
-                                saves: counts.saves,
-                            })
-                        }}</span>
+                        <span :class="['mt-0.5 text-sm', muted]"
+                            >{{
+                                counts.vehicles === 1
+                                    ? $t(':count vehicle', { count: 1 })
+                                    : $t(':count vehicles', {
+                                          count: counts.vehicles,
+                                      })
+                            }},
+                            {{
+                                counts.saves === 1
+                                    ? $t(':count save', { count: 1 })
+                                    : $t(':count saves', {
+                                          count: counts.saves,
+                                      })
+                            }}</span
+                        >
                     </Link>
                     <!-- A plain link: it may go on to GitHub to sign in. -->
                     <a :href="create().url" :class="[card, pathTile]">
@@ -573,12 +583,12 @@ const textLink = 'text-sm underline underline-offset-4 hover:text-accent';
             >
                 <div>
                     <h2 :class="sectionHeading">
-                        {{ $t('Built on the KSAModding community’s work') }}
+                        {{ $t('Built with the KSAModding team') }}
                     </h2>
                     <p :class="['mt-2 max-w-2xl', muted]">
                         {{
                             $t(
-                                'ksamods.gg is an independent site. Every mod listing comes from KSAModding’s content index, and installs go through their Borea. Vehicles and saves are hosted here and listed in the same index.',
+                                'ksamods.gg is built together with the KSAModding team. Every mod listing comes from their content index, and installs go through their Borea. Vehicles and saves are hosted here and listed in the same index.',
                             )
                         }}
                     </p>
