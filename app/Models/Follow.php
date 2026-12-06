@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Notifications\SiteActivity;
+use App\Support\ContentIndex;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Notification;
@@ -28,6 +29,24 @@ class Follow extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Starts following, noting a mod's newest version so far so only a later one counts as new.
+     *
+     * @param  'mod'|'vehicle'|'save'  $kind
+     */
+    public static function start(User $user, string $kind, string $listingId): void
+    {
+        $user->follows()->firstOrCreate(['kind' => $kind, 'listing_id' => $listingId]);
+
+        if ($kind === 'mod') {
+            $version = SeenRelease::newestVersion(collect(ContentIndex::snapshot()['listings'])->firstWhere('id', $listingId) ?? []);
+
+            if ($version !== null) {
+                SeenRelease::firstOrCreate(['listing_id' => $listingId], ['version' => $version]);
+            }
+        }
     }
 
     /**

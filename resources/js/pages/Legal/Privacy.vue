@@ -10,7 +10,7 @@ defineProps<{ operator: LegalOperator }>();
 <template>
     <LegalPage
         :title="$t('Privacy policy')"
-        updated="5 December 2026"
+        updated="6 December 2026"
         :description="
             $t(
                 'What ksamods.gg stores about you, why, and how to have it deleted.',
@@ -204,14 +204,14 @@ defineProps<{ operator: LegalOperator }>();
         <p>
             {{
                 $t(
-                    'The desktop app reads the public mod index from GitHub Pages and downloads mods and images straight from where their authors host them, so those servers see your IP address. It keeps your instances, settings and its own logs on your computer and sends none of that to ksamods.gg.',
+                    'The desktop app reads the public mod index from GitHub Pages and downloads mods and images straight from where their authors host them, so those servers see your IP address. It keeps your instances, settings and its own logs on your computer and sends none of that to ksamods.gg unless you use one of the features below.',
                 )
             }}
         </p>
         <p>
             {{
                 $t(
-                    'Two things are sent only if you turn them on, on the first-run screen or later in the settings of the app. Both are off until you do, and each can be turned off again at any time:',
+                    'Three things are sent only if you turn them on, on the first-run screen or later in the settings of the app. All are off until you do, and each can be turned off again at any time:',
                 )
             }}
         </p>
@@ -232,11 +232,34 @@ defineProps<{ operator: LegalOperator }>();
                     )
                 }}
             </li>
+            <li>
+                <strong>{{ $t('Mod crash hints:') }}</strong>
+                {{
+                    $t(
+                        'when the game fails to start and the app points at a mod as the likely cause, the id and version of that mod, the game version, and the ids and versions of the other mods that were on.',
+                    )
+                }}
+            </li>
         </ul>
         <p>
             {{
                 $t(
-                    'They go to Umami, a statistics service ksamods.gg runs itself at insights.ksamods.gg, not to a third party. Umami uses no cookies and does not store your IP address: it uses it only to estimate your country and region and to tell sessions apart with a hash that cannot be traced back to you. Nothing is linked to a ksamods.gg account.',
+                    'Usage stats and crash reports go to Umami, a statistics service ksamods.gg runs itself at insights.ksamods.gg, not to a third party. Umami uses no cookies and does not store your IP address: it uses it only to estimate your country and region and to tell sessions apart with a hash that cannot be traced back to you. Nothing is linked to a ksamods.gg account.',
+                )
+            }}
+        </p>
+
+        <p>
+            {{
+                $t(
+                    'Mod crash hints go to ksamods.gg. They are not linked to an account and their IP address is not stored. The managers of the blamed mod see how many there were, by version, and which other mods were most often on, on their My mods page. Each hint is deleted after 90 days.',
+                )
+            }}
+        </p>
+        <p>
+            {{
+                $t(
+                    'When you sign in to ksamods.gg in the app, the app uses your account for what you ask of it there: rating mods, following them, reading your notifications, publishing packs and shared vehicles and saves, and keeping instances on your account. A kept instance holds its name, its mods with their versions and which are on, its mod profiles, its mod loader and its game settings (such as graphics, controls and sound), so you can set it up on another computer. It stays until you delete it in the app or delete your account.',
                 )
             }}
         </p>
@@ -245,7 +268,7 @@ defineProps<{ operator: LegalOperator }>();
         <p>
             {{
                 $t(
-                    'Providing your account and the features you use is necessary to perform our agreement with you (Art. 6(1)(b) GDPR). Sessions, security logs and moderation rest on the legitimate interest in running a safe, working site, and download counts on the legitimate interest in showing honest download numbers (Art. 6(1)(f) GDPR). Statistics, and the usage stats and crash reports of the desktop app, rest on your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time.',
+                    'Providing your account and the features you use is necessary to perform our agreement with you (Art. 6(1)(b) GDPR). Sessions, security logs and moderation rest on the legitimate interest in running a safe, working site, and download counts on the legitimate interest in showing honest download numbers (Art. 6(1)(f) GDPR). Statistics, and the usage stats, crash reports and mod crash hints of the desktop app, rest on your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time.',
                 )
             }}
         </p>
@@ -254,7 +277,7 @@ defineProps<{ operator: LegalOperator }>();
         <p>
             {{
                 $t(
-                    'Your account data, posts and reports are kept until you delete them or delete your account. When you delete a comment that has replies, it is hidden but kept so the thread still reads, until your account is deleted. Deleting your account removes your reviews, comments, reports, follows, digest email address and notifications, the replies other people wrote under your comments, and the notifications others got about your comments. The hashes used to count downloads are deleted at the end of each day.',
+                    'Your account data, posts and reports are kept until you delete them or delete your account. When you delete a comment that has replies, it is hidden but kept so the thread still reads, until your account is deleted. Deleting your account removes your reviews, comments, reports, follows, digest email address, notifications and the instances kept by the desktop app, the replies other people wrote under your comments, and the notifications others got about your comments. The hashes used to count downloads are deleted at the end of each day.',
                 )
             }}
         </p>

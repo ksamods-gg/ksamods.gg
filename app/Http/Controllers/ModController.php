@@ -128,6 +128,8 @@ class ModController extends Controller
             $user->forceFill(['mod_ids' => $ids])->save();
         }
 
+        $crashes = $this->crashHints(array_map('strval', array_keys($roles)));
+
         return Inertia::render('Mods/Mine', [
             'mods' => collect($snapshot['listings'])
                 ->filter(fn (array $listing) => isset($roles[$listing['id']]))
@@ -135,10 +137,41 @@ class ModController extends Controller
                     ...$this->summary($listing),
                     'rating' => $ratings[$listing['id']] ?? null,
                     'role' => $roles[$listing['id']],
+                    'crashes' => $crashes[$listing['id']] ?? null,
                 ])
                 ->values(),
             'tagNames' => $this->tagNames($snapshot),
         ]);
+    }
+
+    /**
+     * Failed launches the desktop app blamed on each of these mods in the last 30 days: how many,
+     * by version, and the mods most often on alongside. Only the mods' managers see these.
+     *
+     * @param  list<string>  $ids
+     * @return array<string, array{total: int, versions: list<array{version: string, count: int}>, alongside: list<array{mod: string, count: int}>}>
+     */
+    private function crashHints(array $ids): array
+    {
+        // ponytail: the newest 2000 hints per page load; aggregate daily if mods get that many.
+        return DB::table('crash_hints')
+            ->whereIn('listing_id', $ids)
+            ->where('created_at', '>=', now()->subDays(30))
+            ->latest('id')
+            ->limit(2000)
+            ->get(['listing_id', 'version', 'alongside'])
+            ->groupBy('listing_id')
+            ->map(fn (Collection $hints) => [
+                'total' => $hints->count(),
+                'versions' => array_values($hints->countBy('version')->sortDesc()
+                    ->map(fn (int $count, string $version) => ['version' => $version, 'count' => $count])->all()),
+                'alongside' => array_values($hints->flatMap(fn (object $hint) => array_map(
+                    fn (string $pin) => explode('@', $pin)[0],
+                    json_decode($hint->alongside, true) ?: [],
+                ))->countBy()->sortDesc()->take(3)
+                    ->map(fn (int $count, string $mod) => ['mod' => $mod, 'count' => $count])->all()),
+            ])
+            ->all();
     }
 
     public function show(Request $request, string $id): Response

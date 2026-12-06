@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Passport\Passport;
 
 uses(RefreshDatabase::class);
 
@@ -114,4 +115,19 @@ it('lets only the pack\'s owner publish its next version, higher than the newest
     // The id stays the pack's, and without a new upload the icon stays as it was.
     expect($toml)->toContain('id = "old-pack"')->toContain('url = "https://example.com/icon.webp"');
     Http::assertNotSent(fn (Request $request) => $request->method() === 'PUT' && str_ends_with($request->url(), '/contents/packs/old-pack/owner.json'));
+});
+
+it('publishes a pack for the desktop app, with the same checks as the form', function () {
+    Passport::actingAs(packAuthor());
+
+    $this->postJson('/api/app/v1/packs', packForm())
+        ->assertCreated()
+        ->assertJson(['pull_request' => 'https://github.com/KSAModding/content-index/pull/77']);
+    $this->postJson('/api/app/v1/packs', packForm(['mods' => [['id' => 'Alpha', 'version' => '1.0.0']]]))
+        ->assertUnprocessable()
+        ->assertJson(['error' => 'invalid_request'])
+        ->assertJsonValidationErrors('mods');
+
+    Passport::actingAs(packAuthor(['github_id' => '3003', 'github_scopes' => null]));
+    $this->postJson('/api/app/v1/packs', packForm(['id' => 'other-pack']))->assertForbidden();
 });

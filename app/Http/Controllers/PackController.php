@@ -115,9 +115,20 @@ class PackController extends Controller
         ]);
     }
 
-    public function store(Request $request): SymfonyResponse|RedirectResponse
+    public function store(Request $request): SymfonyResponse
     {
-        abort_unless($request->user()->canOpenPullRequests(), 403);
+        return Inertia::location($this->submit($request));
+    }
+
+    /**
+     * Checks a pack version from the form or the desktop app and opens its pull request on the
+     * index under the user's GitHub account; the pull request's url.
+     *
+     * @throws ValidationException
+     */
+    public function submit(Request $request): string
+    {
+        abort_unless($request->user()->canOpenPullRequests(), 403, __('Connect GitHub on ksamods.gg, with access to public repositories, to publish packs.'));
 
         $snapshot = ContentIndex::snapshot();
         $pack = $request->filled('of') ? (collect($snapshot['packs'])->firstWhere('id', $request->input('of')) ?? abort(404)) : null;
@@ -222,12 +233,12 @@ class PackController extends Controller
         } catch (RequestException $e) {
             report($e);
 
-            return back()->withErrors([
+            throw ValidationException::withMessages([
                 'pull_request' => __('GitHub refused the pull request: :message. If this keeps happening, reconnect GitHub and try again.', ['message' => $e->response->json('message') ?? __('unknown error')]),
             ]);
         }
 
-        return Inertia::location($url);
+        return $url;
     }
 
     /**

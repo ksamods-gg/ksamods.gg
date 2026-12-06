@@ -126,6 +126,12 @@ Schedule::command('digests:send')->hourly()->withoutOverlapping();
  */
 Schedule::command('stats:record')->dailyAt('03:00');
 
+/*
+ * The desktop app's crash hints are kept 90 days.
+ */
+Schedule::call(fn () => DB::table('crash_hints')->where('created_at', '<', now()->subDays(90))->delete())
+    ->daily()->name('crash-hints:prune');
+
 Artisan::command('stats:record', function () {
     $today = now()->toDateString();
     $rows = collect(ContentIndex::refresh()['listings'])->map(fn (array $listing) => [

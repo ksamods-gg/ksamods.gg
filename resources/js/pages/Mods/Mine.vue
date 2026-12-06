@@ -9,7 +9,16 @@ import type { ModSummary } from '@/types';
 
 type Role = 'owner' | 'admin' | 'topic' | 'marker';
 
-const props = defineProps<{ mods: (ModSummary & { role: Role })[] }>();
+// Failed launches the desktop app blamed on the mod in the last 30 days.
+type Crashes = {
+    total: number;
+    versions: { version: string; count: number }[];
+    alongside: { mod: string; count: number }[];
+};
+
+const props = defineProps<{
+    mods: (ModSummary & { role: Role; crashes: Crashes | null })[];
+}>();
 
 const owned = computed(() => props.mods.filter((mod) => mod.role === 'owner'));
 const managed = computed(() =>
@@ -95,6 +104,36 @@ const muted = 'text-[#706f6c] dark:text-[#A1A09A]';
                                 {{ $t('Edit listing') }}
                             </a>
                         </div>
+                        <p
+                            v-if="mod.crashes"
+                            :class="['px-1 text-xs', muted]"
+                            :title="
+                                $t(
+                                    'From players who turned on crash hints in ksamods-desktop. The app blames the mod a failed launch points at, which is a guess.',
+                                )
+                            "
+                        >
+                            {{
+                                $t(
+                                    'Failed launches blamed on it in ksamods-desktop, last 30 days: :count',
+                                    { count: String(mod.crashes.total) },
+                                )
+                            }}
+                            ({{
+                                mod.crashes.versions
+                                    .map((v) => `${v.version}: ${v.count}`)
+                                    .join(', ')
+                            }}).
+                            <template v-if="mod.crashes.alongside.length">
+                                {{
+                                    $t('Most often with: :mods', {
+                                        mods: mod.crashes.alongside
+                                            .map((a) => a.mod)
+                                            .join(', '),
+                                    })
+                                }}
+                            </template>
+                        </p>
                     </li>
                 </ul>
             </section>

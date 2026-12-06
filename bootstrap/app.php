@@ -22,8 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         channels: __DIR__.'/../routes/channels.php',
         health: '/up',
-        // Release downloads, without the web group's session and cookies.
-        then: fn () => Route::group([], base_path('routes/files.php')),
+        // Release downloads, without the web group's session and cookies; and the desktop app's API.
+        then: function () {
+            Route::group([], base_path('routes/files.php'));
+            Route::middleware('api')->prefix('api/app/v1')->group(base_path('routes/desktop-api.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Coolify's proxy terminates TLS; trust it so URLs are generated as https.
@@ -46,13 +49,13 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // The share host's API answers every error as { "error", "message" } (rule 16).
         $exceptions->render(fn (ShareError $error) => response()->json($error->toArray(), $error->status));
-        $exceptions->render(fn (AuthenticationException $error, Request $request) => $request->is('api/share/*')
+        $exceptions->render(fn (AuthenticationException $error, Request $request) => $request->is('api/share/*', 'api/app/*')
             ? response()->json(['error' => 'unauthorized', 'message' => 'Sign in first: the token is missing or has expired.'], 401)
             : null);
-        $exceptions->render(fn (ValidationException $error, Request $request) => $request->is('api/share/*')
+        $exceptions->render(fn (ValidationException $error, Request $request) => $request->is('api/share/*', 'api/app/*')
             ? response()->json(['error' => 'invalid_request', 'message' => $error->getMessage(), 'errors' => $error->errors()], 422)
             : null);
-        $exceptions->render(fn (ThrottleRequestsException $error, Request $request) => $request->is('api/share/*')
+        $exceptions->render(fn (ThrottleRequestsException $error, Request $request) => $request->is('api/share/*', 'api/app/*')
             ? response()->json([
                 'error' => 'rate_limited',
                 'message' => 'Too many requests. Try again later.',

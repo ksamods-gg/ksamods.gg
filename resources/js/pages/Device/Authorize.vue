@@ -45,7 +45,7 @@ const card =
                     <strong>{{ client }}</strong>
                     {{
                         $t(
-                            'will be able to share vehicles and saves on ksamods.gg as',
+                            'will be able to share vehicles and saves, publish packs, rate and follow mods, read your notifications and keep instances on ksamods.gg as',
                         )
                     }}
                     <strong>{{ page.props.auth.user?.name }}</strong

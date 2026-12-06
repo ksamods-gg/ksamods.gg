@@ -142,6 +142,10 @@ class AppServiceProvider extends ServiceProvider
             ->update(['share_consented_at' => now()]));
 
         // Polling for the token is part of the flow, so sign-in allows a steady trickle per address.
+        // The desktop app asks for ratings, notifications and the like now and then.
+        RateLimiter::for('desktop', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
+        // A failed launch sends one; more than this from one place is a loop or a flood.
+        RateLimiter::for('crash-hints', fn (Request $request) => Limit::perHour(20)->by($request->ip()));
         RateLimiter::for('share-sign-in', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
         // A limit of the host besides new_listings_per_day (rule 16, rate_limited).
         RateLimiter::for('share-uploads', fn (Request $request) => Limit::perHour(30)->by($request->user()?->id ?: $request->ip()));
