@@ -5,7 +5,7 @@ import ModIcon from '@/components/ModIcon.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { accounts } from '@/routes';
 import { mine } from '@/routes/mods';
-import { notifications, profile, sessions } from '@/routes/settings';
+import { instances, notifications, profile, sessions } from '@/routes/settings';
 import { create as shareCreate } from '@/routes/shares';
 import { t } from '@/lib/i18n';
 
@@ -34,6 +34,11 @@ const groups = computed(() => [
         title: t('Your content'),
         items: [
             { label: t('My mods'), href: mine().url, icon: 'box' },
+            {
+                label: t('Desktop instances'),
+                href: instances().url,
+                icon: 'monitor',
+            },
             {
                 label: t('Share a vehicle or save'),
                 href: shareCreate().url,
@@ -143,6 +148,18 @@ const muted = 'text-[#706f6c] dark:text-[#A1A09A]';
                                                 d="M21 8 12 3 3 8v8l9 5 9-5V8Z"
                                             />
                                             <path d="m3 8 9 5 9-5M12 13v8" />
+                                        </template>
+                                        <template
+                                            v-else-if="item.icon === 'monitor'"
+                                        >
+                                            <rect
+                                                x="3"
+                                                y="4"
+                                                width="18"
+                                                height="12"
+                                                rx="2"
+                                            />
+                                            <path d="M8 20h8M12 16v4" />
                                         </template>
                                         <template v-else>
                                             <path

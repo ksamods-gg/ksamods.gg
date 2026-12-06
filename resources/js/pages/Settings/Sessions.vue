@@ -2,6 +2,7 @@
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import { formatDate } from '@/lib/format';
+import { destroy as destroyApp } from '@/routes/settings/apps';
 import { destroy, destroyOthers } from '@/routes/settings/sessions';
 
 defineProps<{
@@ -13,6 +14,8 @@ defineProps<{
         last_active: string;
         current: boolean;
     }[];
+    // Apps signed in with the device login, such as the desktop app or Borea.
+    apps: { id: string; name: string; signed_in: string | null }[];
 }>();
 
 const page = usePage();
@@ -120,6 +123,55 @@ const button =
                     </span>
                 </div>
             </template>
+        </section>
+
+        <section class="mt-10">
+            <h2 :class="heading">{{ $t('Signed-in apps') }}</h2>
+            <p :class="['mb-4 text-sm', muted]">
+                {{
+                    $t(
+                        'Apps you signed in to with your account, such as the desktop app or Borea. Signing one out stops it from using your account until you sign in to it again.',
+                    )
+                }}
+            </p>
+            <ul
+                v-if="apps.length"
+                class="divide-y divide-[#19140014] rounded-lg bg-white shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] dark:divide-[#3E3E3A]/60 dark:bg-[#161615] dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]"
+            >
+                <li
+                    v-for="app in apps"
+                    :key="app.id"
+                    class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
+                >
+                    <div class="min-w-0">
+                        <p class="text-sm font-medium">{{ app.name }}</p>
+                        <p v-if="app.signed_in" :class="['text-xs', muted]">
+                            {{
+                                $t('Signed in :date', {
+                                    date: formatDate(app.signed_in),
+                                })
+                            }}
+                        </p>
+                    </div>
+                    <Link
+                        :href="destroyApp(app.id)"
+                        as="button"
+                        preserve-scroll
+                        :class="button"
+                    >
+                        {{ $t('Sign out') }}
+                    </Link>
+                </li>
+            </ul>
+            <p
+                v-else
+                :class="[
+                    'rounded-lg border border-dashed border-[#19140035] p-6 text-sm dark:border-[#3E3E3A]',
+                    muted,
+                ]"
+            >
+                {{ $t('No app is signed in to your account.') }}
+            </p>
         </section>
     </SettingsLayout>
 </template>

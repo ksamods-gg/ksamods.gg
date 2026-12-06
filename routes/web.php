@@ -10,6 +10,7 @@ use App\Http\Controllers\FeedController;
 use App\Http\Controllers\FollowController;
 use App\Http\Controllers\GitHubAuthController;
 use App\Http\Controllers\GitHubWebhookController;
+use App\Http\Controllers\InstanceController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ListingController;
 use App\Http\Controllers\ModController;
@@ -89,6 +90,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings/sessions', [SessionController::class, 'index'])->name('settings.sessions');
     Route::delete('/settings/sessions', [SessionController::class, 'destroyOthers'])->name('settings.sessions.destroy-others');
     Route::delete('/settings/sessions/{id}', [SessionController::class, 'destroy'])->name('settings.sessions.destroy');
+    Route::delete('/settings/apps/{id}', [SessionController::class, 'destroyApp'])->name('settings.apps.destroy');
+    Route::get('/settings/instances', [InstanceController::class, 'index'])->name('settings.instances');
+    Route::delete('/settings/instances/{instance}', [InstanceController::class, 'destroy'])->name('settings.instances.destroy');
     Route::get('/settings/profile', [ProfileController::class, 'edit'])->name('settings.profile');
     Route::put('/settings/profile', [ProfileController::class, 'update'])->middleware('throttle:social')->name('settings.profile.update');
     Route::get('/settings/notifications', [DigestController::class, 'show'])->name('settings.notifications');

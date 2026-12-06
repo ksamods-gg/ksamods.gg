@@ -259,7 +259,7 @@ defineProps<{ operator: LegalOperator }>();
         <p>
             {{
                 $t(
-                    'When you sign in to ksamods.gg in the app, the app uses your account for what you ask of it there: rating mods, following them, reading your notifications, publishing packs and shared vehicles and saves, and keeping instances on your account. A kept instance holds its name, its mods with their versions and which are on, its mod profiles, its mod loader and its game settings (such as graphics, controls and sound), so you can set it up on another computer. It stays until you delete it in the app or delete your account.',
+                    'When you sign in to ksamods.gg in the app, the app uses your account for what you ask of it there: rating mods, following them, reading your notifications, publishing packs and shared vehicles and saves, and keeping instances on your account. A kept instance holds its name, its mods with their versions and which are on, its mod profiles, its mod loader and its game settings (such as graphics, controls and sound), so you can set it up on another computer. You can see your kept instances under Desktop instances in your settings. One stays until you delete it there or in the app, or delete your account.',
                 )
             }}
         </p>
