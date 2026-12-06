@@ -9,6 +9,10 @@ so code written against this page should work with any other share host too.
 **Status:** live at the address below. ksamods is registered in `hosts.toml`, and listing pull
 requests go to `KSAModding/content-index`.
 
+The desktop app has an API of its own beside this one, for ratings, follows, notifications,
+instances, packs and crash hints: see [The desktop app's API](#the-desktop-apps-api). It signs in
+the same way.
+
 ## Base URL
 
 ```
@@ -486,3 +490,215 @@ curl https://ksamods.gg/api/share/v1/uploads/<upload>/publish \
 A published listing goes to the real index, and its pull request merges by itself once its checks
 pass, so test with a listing you mean to keep. A test listing that has not reached the index yet can
 still be deleted: ask SafeShows. Questions and problems go to SafeShows on the KSAModding Discord.
+
+## The desktop app's API
+
+The ksamods desktop app has an API of its own, beside the share host's:
+
+```
+https://ksamods.gg/api/app/v1/
+```
+
+Paths in this section are relative to it. It is ksamods.gg's own API, not part of the share host
+rules, so other share hosts do not have it.
+
+**Signing in** works as in [1. Sign in](#1-sign-in): the same device flow at the share host's
+`oauth/` endpoints, with any `client_id`, gives a bearer token that works here too. Endpoints marked
+"no" need no token. The player sees the app's sign-in under Settings → Sessions → Signed-in apps,
+and can sign it out there; the next request then answers `401`.
+
+Requests and answers are JSON, except the pack icon (multipart, below). Send
+`Accept: application/json`.
+
+| Endpoint                     | Sign-in | Does                                                      |
+| ---------------------------- | ------- | --------------------------------------------------------- |
+| `GET ratings`                | no      | Every rated mod's average and count                       |
+| `POST crash-hints`           | no      | Notes that a launch failed and which mod the app blamed   |
+| `GET me`                     | yes     | The signed-in player                                      |
+| `GET reviews`                | yes     | The player's own ratings and reviews                      |
+| `PUT reviews/{id}`           | yes     | Rates a mod, with an optional review                      |
+| `DELETE reviews/{id}`        | yes     | Removes the player's rating and review of a mod           |
+| `GET follows`                | yes     | What the player follows                                   |
+| `PUT follows/{kind}/{id}`    | yes     | Follows a mod, vehicle or save                            |
+| `DELETE follows/{kind}/{id}` | yes     | Stops following it                                        |
+| `GET notifications`          | yes     | The player's 50 newest notifications                      |
+| `POST notifications/read`    | yes     | Marks them all read                                       |
+| `GET instances`              | yes     | The instances kept on the account, without their contents |
+| `GET instances/{name}`       | yes     | One instance, with its contents                           |
+| `PUT instances/{name}`       | yes     | Keeps an instance, replacing one with that name           |
+| `DELETE instances/{name}`    | yes     | Removes it from the account                               |
+| `POST packs`                 | yes     | Publishes a mod pack, or its next version                 |
+
+### Ratings: `GET ratings`
+
+Every mod with at least one rating, by mod id, as the site shows them:
+
+```json
+{ "DeltaVMap": { "average": 4.5, "count": 2 } }
+```
+
+### Crash hints: `POST crash-hints`
+
+When a launch fails and the app blames a mod, it can say so. Nothing about the player is sent or
+kept: only the mod, its version, the game's version and the other mods that were on.
+
+| Field          | Required | Value                                                                   |
+| -------------- | -------- | ----------------------------------------------------------------------- |
+| `mod`          | yes      | The blamed mod's id. `404` when the index does not list it.             |
+| `version`      | yes      | Its version.                                                            |
+| `game_version` | no       | The game's version, such as `2026.11.10.5801`.                          |
+| `alongside`    | yes      | The other mods that were on, as `id@version`, up to 300; `[]` for none. |
+
+Answers `204`. The mod's authors see the counts, and which mods were on most often, on their
+My mods page. Hints are kept 90 days. At most 20 an hour per IP address.
+
+### The player: `GET me`
+
+```json
+{ "name": "SafeShows", "can_publish_packs": true }
+```
+
+`can_publish_packs` is `false` until the player connects GitHub on ksamods.gg with access to public
+repositories, which [publishing a pack](#packs-post-packs) needs.
+
+### Reviews: `reviews`
+
+`GET reviews` answers the player's own, by mod id:
+
+```json
+{ "DeltaVMap": { "rating": 5, "body": "Plans every transfer for me." } }
+```
+
+`PUT reviews/{id}` takes `rating` (1 to 5, required) and `body` (up to 2,000 characters, optional),
+replaces the player's earlier one, and answers with it. It answers `404` for a mod the index does
+not list. `DELETE reviews/{id}` answers `204`, also when there was none.
+
+### Follows: `follows`
+
+`GET follows` answers a list, oldest first:
+
+```json
+[
+    { "kind": "mod", "id": "DeltaVMap" },
+    { "kind": "vehicle", "id": "Multirocket" }
+]
+```
+
+`kind` is `mod`, `vehicle` or `save`. `PUT follows/{kind}/{id}` and `DELETE follows/{kind}/{id}`
+answer `204`, also when nothing changed. A followed listing's new releases arrive as notifications.
+
+### Notifications: `notifications`
+
+`GET notifications` answers the player's 50 newest, newest first, as in the bell on the site:
+
+```json
+[
+    {
+        "id": "9d2f…",
+        "data": {
+            "kind": "release",
+            "subject": { "name": "DeltaVMap", "icon": null },
+            "version": "1.2.7",
+            "url": "https://ksamods.gg/mods/DeltaVMap"
+        },
+        "read": false,
+        "created_at": "2026-12-06T12:00:00+00:00",
+        "url": "https://ksamods.gg/notifications/9d2f…"
+    }
+]
+```
+
+`data.kind` says what happened: `release` (of something the player follows), `reply`,
+`review_reply` or `mention` (about a comment: its `actor`, `mod` and an `excerpt`), or `share_merged`,
+`share_closed`, `share_mirrored` or `share_taken_down` (about the player's own vehicle or save). The
+other members depend on the kind, so show what you know and link the rest. `url` opens the notification on the
+site and marks it read. `POST notifications/read` marks every one read and answers `204`.
+
+### Instances: `instances/{name}`
+
+An instance kept on the account can be set up again on another computer. The host stores its
+contents exactly as the app sends them and does not read them, except that Settings → Desktop
+instances on the site counts the entries of `mods` (and those with `"enabled": false`) and shows
+`loader`, as a string or as `{ "id": … }`.
+
+`{name}` is the instance's name, 1 to 100 characters without `/`, percent-encoded in the path.
+
+`GET instances` answers the names, without contents:
+
+```json
+[{ "name": "My Career", "updated_at": "2026-12-06T12:00:00+00:00" }]
+```
+
+`GET instances/{name}` answers one with its contents, or `404`:
+
+```json
+{ "name": "My Career", "updated_at": "2026-12-06T12:00:00+00:00", "data": { "mods": [ … ] } }
+```
+
+`PUT instances/{name}` takes `data`: the instance as a JSON object, **sent as a string**, so it comes
+back exactly as it went in (an empty object stays `{}`). It replaces the instance with that name,
+and answers its `name` and `updated_at`.
+
+```json
+{
+    "data": "{\"mods\":[{\"id\":\"DeltaVMap\",\"version\":\"1.2.6\"}],\"loader\":{\"id\":\"StarMap\"}}"
+}
+```
+
+`data` is at most 512 KB, and an account keeps at most 50 instances; past either, it answers `422`.
+`DELETE instances/{name}` answers `204`, also when there was none. The player can also see and
+delete kept instances on the site, under Settings → Desktop instances.
+
+### Packs: `POST packs`
+
+Publishes a mod pack as the site's pack form does: the same fields and checks, and a pull request
+on the index opened from the player's GitHub account. The first version makes that account the
+pack's owner, and later versions from it merge by themselves.
+
+| Field         | Required     | Value                                                                                                                                    |
+| ------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`          | new pack     | 1 to 64 ASCII letters, digits, `.`, `_` or `-`, free among mods and packs, without case.                                                 |
+| `of`          | next version | The pack's id, instead of `id`. Only its owner's account may publish it.                                                                 |
+| `version`     | yes          | Three numbers, such as `1.0.0`; for a next version, higher than the pack's newest.                                                       |
+| `name`        | yes          | Up to 100 characters.                                                                                                                    |
+| `authors`     | yes          | Display names, separated by commas.                                                                                                      |
+| `abstract`    | yes          | One sentence, up to 300 characters.                                                                                                      |
+| `description` | no           | Markdown.                                                                                                                                |
+| `changelog`   | no           | Markdown, for a next version.                                                                                                            |
+| `license`     | yes          | An SPDX expression, such as `MIT`.                                                                                                       |
+| `tags`        | no           | A list of the index's mod tags.                                                                                                          |
+| `forums`      | yes          | The pack's thread on forums.ahwoo.com.                                                                                                   |
+| `repository`  | no           | An https URL.                                                                                                                            |
+| `game_min`    | no           | One of the index's game versions.                                                                                                        |
+| `icon`        | no           | A PNG, JPEG or WebP file of at least 256 pixels, up to 10 MB; send the request as multipart. Without one, a next version keeps its icon. |
+| `mods`        | yes          | A list of `{ "id": …, "version": … }`, 1 to 100.                                                                                         |
+
+The pinned mods must pass the index's own pack rules: each a listed mod at a release the index has
+stamped and not yanked, every `required` dependency pinned within its bounds (one member of an
+`any_of` is enough), and no `conflict` between them. The app has to pin missing dependencies itself;
+the site's form adds them for the player.
+
+Answers `201` with the pull request:
+
+```json
+{ "pull_request": "https://github.com/KSAModding/content-index/pull/123" }
+```
+
+It answers `403` while `me` says `can_publish_packs: false`, and `422` with `errors` per field when a
+check fails, the pack rules in the index's own words under `errors.mods`, such as
+`"mods[0]: 'Alpha' 1.0.0 requires 'Beta' 1.0.0 or newer, and the pack does not pin it"`. When GitHub
+refuses the pull request, it answers `422` with its reason under `errors.pull_request`. Counts with
+uploads and publishes, at 30 an hour per account.
+
+### Errors and limits
+
+Errors are JSON as in [Errors](#errors): `401` `unauthorized`, `422` `invalid_request` with
+`errors` per field, and `429` `rate_limited` with `retry_after`. A `403` or a `404` answers only
+`{ "message": … }`, without `error`.
+
+| What        | Limit                                                  |
+| ----------- | ------------------------------------------------------ |
+| Requests    | 60 a minute per account, or per IP address without one |
+| Crash hints | 20 an hour per IP address                              |
+| Packs       | 30 an hour per account, with uploads and publishes     |
+| Instances   | 50 per account, 512 KB each                            |
