@@ -63,17 +63,17 @@ it('lists every mod from the content index', function () {
 
     $this->get(route('mods.index'))->assertInertia(fn (Assert $page) => $page
         ->component('Mods/Index')
-        ->has('mods', 2)
-        ->where('mods.0.id', 'Rockets')
-        ->where('mods.0.version', '1.0.0')
-        ->where('mods.0.downloads', 99)
-        ->where('mods.1.version', null)
+        ->has('mods.data', 2)
+        ->where('mods.data.0.id', 'Rockets')
+        ->where('mods.data.0.version', '1.0.0')
+        ->where('mods.data.0.downloads', 99)
+        ->where('mods.data.1.version', null)
         ->where('tagNames.gameplay', 'Gameplay')
         // What the filters need: the newest stable release's loader and game floor.
-        ->where('mods.0.loader', 'StarMap')
-        ->where('mods.0.game_min_revision', 5482)
-        ->where('mods.1.loader', null)
-        ->has('mods.0.updated_ago')
+        ->where('mods.data.0.loader', 'StarMap')
+        ->where('mods.data.0.game_min_revision', 5482)
+        ->where('mods.data.1.loader', null)
+        ->has('mods.data.0.updated_ago')
         // Newest first, and a month form has no revision to compare by.
         ->where('gameVersions', [
             ['label' => '2026.10.7.5541', 'revision' => 5541],
@@ -187,6 +187,6 @@ it('keeps working when a listing comes without a date or a name', function () {
     }
 
     $this->get(route('mods.index'))->assertInertia(fn (Assert $page) => $page
-        ->has('mods', 2)
-        ->where('mods.0.updated_at', '2026-01-01T00:00:00Z'));
+        ->has('mods.data', 2)
+        ->where('mods.data.0.updated_at', '2026-01-01T00:00:00Z'));
 });

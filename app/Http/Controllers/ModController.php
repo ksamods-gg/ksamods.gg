@@ -6,8 +6,10 @@ use App\Models\Review;
 use App\Models\Share;
 use App\Support\ContentIndex;
 use App\Support\ListingOwnership;
+use App\Support\ModSearch;
 use App\Support\ModSocial;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -86,18 +88,45 @@ class ModController extends Controller
         ]);
     }
 
-    public function index(): Response
+    /**
+     * The mod list, searched, filtered, sorted and paged here. Its state is in the query string,
+     * so a filtered list can be shared: q, sort, game, loader, tag and type (comma lists), per, page.
+     */
+    public function index(Request $request): Response
     {
         $snapshot = ContentIndex::snapshot();
-
         $ratings = ModSocial::ratings();
+        $mods = collect($snapshot['listings'])
+            ->map(fn (array $listing) => [...$this->summary($listing), 'rating' => $ratings[$listing['id']] ?? null])
+            ->values();
+        $gameVersions = $this->gameVersions($snapshot);
+        $list = fn (string $name) => array_values(array_filter(explode(',', (string) $request->query($name, ''))));
+        $sort = (string) $request->query('sort', 'relevance');
+        $per = (int) $request->query('per', 20);
+        $per = in_array($per, [10, 20, 50], true) ? $per : 20;
+
+        $results = ModSearch::results($mods, [
+            'query' => (string) $request->query('q', ''),
+            'sort' => in_array($sort, ModSearch::SORTS, true) ? $sort : 'relevance',
+            'gameRevision' => $gameVersions->firstWhere('label', (string) $request->query('game'))['revision'] ?? null,
+            'loaders' => $list('loader'),
+            'tags' => $list('tag'),
+            'types' => $list('type'),
+        ]);
+        // A shared link can name a page the list no longer has.
+        $page = min(max(1, (int) $request->query('page', 1)), max(1, (int) ceil($results->count() / $per)));
 
         return Inertia::render('Mods/Index', [
-            'mods' => collect($snapshot['listings'])
-                ->map(fn (array $listing) => [...$this->summary($listing), 'rating' => $ratings[$listing['id']] ?? null])
-                ->values(),
+            'mods' => new LengthAwarePaginator($results->forPage($page, $per)->values(), $results->count(), $per, $page, ['path' => $request->url()]),
+            // What each filter option matches across the whole index, as the list shows beside it.
+            'facets' => [
+                'total' => $mods->count(),
+                'tags' => $mods->pluck('tags')->flatten()->countBy()->all(),
+                'loaders' => $mods->map(fn (array $mod) => $mod['loader'] ?? ModSearch::NO_LOADER)->countBy()->all(),
+                'types' => $mods->countBy('type')->all(),
+            ],
             'tagNames' => $this->tagNames($snapshot),
-            'gameVersions' => $this->gameVersions($snapshot),
+            'gameVersions' => $gameVersions,
         ]);
     }
 

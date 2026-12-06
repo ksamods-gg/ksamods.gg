@@ -258,7 +258,7 @@ it('shows each mod\'s rating on the mod list', function () {
     Review::factory()->count(2)->sequence(['rating' => 4], ['rating' => 5])->create();
 
     $this->get(route('mods.index'))->assertInertia(fn (Assert $page) => $page
-        ->where('mods.0.rating', ['average' => 4.5, 'count' => 2]));
+        ->where('mods.data.0.rating', ['average' => 4.5, 'count' => 2]));
 });
 
 it('makes and unmakes admins and moderators from the command line', function () {

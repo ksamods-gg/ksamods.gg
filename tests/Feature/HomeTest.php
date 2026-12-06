@@ -77,7 +77,7 @@ it('shows recent posts, linking to each, and rates nothing on one review', funct
 });
 
 it('keeps the full mod list at /mods', function () {
-    $this->get('/mods')->assertInertia(fn (Assert $page) => $page->component('Mods/Index')->has('mods', 2));
+    $this->get('/mods')->assertInertia(fn (Assert $page) => $page->component('Mods/Index')->has('mods.data', 2));
 });
 
 it('keeps characters whole in a summary, so the page encodes as JSON', function () {

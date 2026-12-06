@@ -6,14 +6,21 @@ import BrowseTabs from '@/components/BrowseTabs.vue';
 import PageMeta from '@/components/PageMeta.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { tagName } from '@/lib/format';
-import { fuzzyScore } from '@/lib/fuzzy';
 import { rememberedGameVersion, rememberGameVersion } from '@/lib/gameVersion';
 import { t } from '@/lib/i18n';
 import { mods as modsFeed } from '@/routes/feeds';
-import type { GameVersion, ModSummary } from '@/types';
+import type { GameVersion, ModSummary, Paginated } from '@/types';
 
 const props = defineProps<{
-    mods: ModSummary[];
+    // One page of the results, searched, filtered and sorted on the server.
+    mods: Paginated<ModSummary>;
+    // What each filter option matches across the whole index.
+    facets: {
+        total: number;
+        tags: Record<string, number>;
+        loaders: Record<string, number>;
+        types: Record<string, number>;
+    };
     tagNames: Record<string, string>;
     gameVersions: GameVersion[];
 }>();
@@ -40,7 +47,7 @@ const sort = ref<Sort>(
 const pageSize = ref(
     PAGE_SIZES.find((value) => value === numberParam('per')) ?? 20,
 );
-const page = ref(numberParam('page') ?? 1);
+const page = ref(props.mods.current_page);
 
 const filters = reactive({
     // The build the player runs: mods that need a newer one are hidden.
@@ -58,45 +65,34 @@ const filtersOpen = ref(false);
 
 const NO_LOADER = 'none';
 
-// Every option counts the mods it matches across the whole index.
-const count = (match: (mod: ModSummary) => boolean) =>
-    props.mods.filter(match).length;
-
+// Every option counts the mods it matches across the whole index, as the server counted them.
 const categories = computed(() =>
-    [...new Set(props.mods.flatMap((mod) => mod.tags))]
-        .map((tag) => ({
+    Object.entries(props.facets.tags)
+        .map(([tag, count]) => ({
             value: tag,
             label: tagName(tag, props.tagNames),
-            count: count((mod) => mod.tags.includes(tag)),
+            count,
         }))
         .sort((a, b) => a.label.localeCompare(b.label)),
 );
 
 const loaders = computed(() => [
-    ...[...new Set(props.mods.flatMap((mod) => mod.loader ?? []))].map(
-        (loader) => ({
-            value: loader,
-            label: loader,
-            count: count((mod) => mod.loader === loader),
-        }),
-    ),
+    ...Object.entries(props.facets.loaders)
+        .filter(([loader]) => loader !== NO_LOADER)
+        .map(([loader, count]) => ({ value: loader, label: loader, count })),
     {
         value: NO_LOADER,
         label: t('No loader'),
-        count: count((mod) => mod.loader === null),
+        count: props.facets.loaders[NO_LOADER] ?? 0,
     },
 ]);
 
 const types = computed(() => [
-    {
-        value: 'mod',
-        label: t('Mod'),
-        count: count((mod) => mod.type === 'mod'),
-    },
+    { value: 'mod', label: t('Mod'), count: props.facets.types.mod ?? 0 },
     {
         value: 'mod-loader',
         label: t('Mod loader'),
-        count: count((mod) => mod.type === 'mod-loader'),
+        count: props.facets.types['mod-loader'] ?? 0,
     },
 ]);
 
@@ -112,84 +108,10 @@ const activeFilterCount = computed(
         filters.types.length,
 );
 
-const query = computed(() => search.value.trim().toLowerCase());
+const query = computed(() => search.value.trim());
 
-// How well a mod matches the search: its name counts most, then authors, then the summary.
-// Without an exact match, a near one counts for less, so "rocet" still finds rockets.
-function relevance(mod: ModSummary): number {
-    const q = query.value;
-    const name = mod.name.toLowerCase();
-    const exact =
-        (name.startsWith(q) ? 4 : name.includes(q) ? 3 : 0) +
-        (mod.authors.some((a) => a.toLowerCase().includes(q)) ? 2 : 0) +
-        ((mod.abstract ?? '').toLowerCase().includes(q) ? 1 : 0);
-
-    if (exact > 0) {
-        return exact;
-    }
-
-    return (
-        fuzzyScore(q, mod.name) * 2.5 +
-        fuzzyScore(q, mod.authors.join(' ')) * 1.5 +
-        fuzzyScore(q, `${mod.abstract ?? ''} ${mod.tags.join(' ')}`) * 0.75
-    );
-}
-
-const results = computed(() => {
-    const q = query.value;
-
-    return props.mods
-        .filter(
-            (mod) =>
-                (filters.gameRevision === null ||
-                    mod.game_min_revision === null ||
-                    mod.game_min_revision <= filters.gameRevision) &&
-                (filters.loaders.length === 0 ||
-                    filters.loaders.includes(mod.loader ?? NO_LOADER)) &&
-                filters.categories.every((tag) => mod.tags.includes(tag)) &&
-                (filters.types.length === 0 ||
-                    filters.types.includes(mod.type)) &&
-                (!q || relevance(mod) > 0),
-        )
-        .sort((a, b) => {
-            switch (sort.value) {
-                case 'name':
-                    return a.name.localeCompare(b.name);
-                case 'updated':
-                    return b.updated_at.localeCompare(a.updated_at);
-                case 'rating':
-                    return (
-                        (b.rating?.average ?? 0) - (a.rating?.average ?? 0) ||
-                        (b.rating?.count ?? 0) - (a.rating?.count ?? 0) ||
-                        b.downloads - a.downloads
-                    );
-                case 'relevance':
-                    if (q) {
-                        return (
-                            relevance(b) - relevance(a) ||
-                            b.downloads - a.downloads
-                        );
-                    }
-
-                    return b.downloads - a.downloads;
-                default:
-                    return b.downloads - a.downloads;
-            }
-        });
-});
-
-const pageCount = computed(() =>
-    Math.max(1, Math.ceil(results.value.length / pageSize.value)),
-);
-const pageItems = computed(() =>
-    results.value.slice(
-        (page.value - 1) * pageSize.value,
-        page.value * pageSize.value,
-    ),
-);
-
-// A shared link can name a page the list no longer has.
-page.value = Math.min(page.value, pageCount.value);
+// The server pages the results; a shared link naming a page the list no longer has gets its last.
+const pageCount = computed(() => props.mods.last_page);
 
 // Page links: the first, the last, and the pages around the current one.
 const pageLinks = computed(() => {
@@ -254,9 +176,36 @@ watch(
         ),
 );
 
-// Client-side, so typing a search never asks the server for anything.
-watch(listUrl, (url) =>
-    router.replace({ url, preserveState: true, preserveScroll: true }),
+// The server searches, filters, sorts and pages, so the list asks it for the new state: at once
+// for a filter, sort or page, and a moment after the last keystroke of a search. Only the results
+// reload; the counts beside the filters cover the whole index and stay.
+let pending: ReturnType<typeof setTimeout> | undefined;
+let lastQuery = query.value;
+
+watch(listUrl, (url) => {
+    const typing = query.value !== lastQuery;
+    lastQuery = query.value;
+    clearTimeout(pending);
+    pending = setTimeout(
+        () =>
+            router.get(
+                url,
+                {},
+                {
+                    preserveState: true,
+                    preserveScroll: true,
+                    replace: true,
+                    only: ['mods'],
+                },
+            ),
+        typing ? 300 : 0,
+    );
+});
+
+// The server answers with the page it shows, the last one for a link past the end.
+watch(
+    () => props.mods.current_page,
+    (current) => (page.value = current),
 );
 
 const resultsTop = useTemplateRef<HTMLElement>('resultsTop');
@@ -313,7 +262,7 @@ const pageButton =
             <p :class="['mt-1 text-sm', muted]">
                 {{
                     $t(':count listings from the community content index.', {
-                        count: mods.length,
+                        count: facets.total,
                     })
                 }}
                 <a
@@ -534,9 +483,9 @@ const pageButton =
                     </label>
                     <p :class="['text-sm', muted]" aria-live="polite">
                         {{
-                            results.length === 1
-                                ? $t(':count mod', { count: results.length })
-                                : $t(':count mods', { count: results.length })
+                            mods.total === 1
+                                ? $t(':count mod', { count: mods.total })
+                                : $t(':count mods', { count: mods.total })
                         }}
                     </p>
 
@@ -560,7 +509,7 @@ const pageButton =
                 </div>
 
                 <p
-                    v-if="results.length === 0"
+                    v-if="mods.total === 0"
                     :class="[
                         'mt-4 rounded-lg border border-dashed border-[#19140035] p-10 text-center text-sm dark:border-[#3E3E3A]',
                         muted,
@@ -577,7 +526,7 @@ const pageButton =
                 </p>
 
                 <ul v-else class="mt-4 flex flex-col gap-3">
-                    <li v-for="mod in pageItems" :key="mod.id">
+                    <li v-for="mod in mods.data" :key="mod.id">
                         <ModRow :mod="mod" :tag-names="tagNames" />
                     </li>
                 </ul>
