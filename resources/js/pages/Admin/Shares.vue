@@ -314,8 +314,14 @@ const danger = 'text-xs text-[#f53003] hover:underline dark:text-[#FF4433]';
                             <span v-else :class="muted">{{
                                 $t('No pull request')
                             }}</span>
+                            <!-- Once in the index, only to push to a change still open: a closed change stays closed unless someone asks for it again on GitHub. -->
                             <Link
-                                v-if="listing.pull_request_state !== 'merged'"
+                                v-if="
+                                    listing.listed
+                                        ? listing.pull_request_state === 'open'
+                                        : listing.pull_request_state !==
+                                          'merged'
+                                "
                                 :href="propose(listing.id)"
                                 as="button"
                                 preserve-scroll
