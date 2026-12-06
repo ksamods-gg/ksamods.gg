@@ -5,6 +5,7 @@ use App\Http\Middleware\KeepPrivatePagesOutOfSearch;
 use App\Http\Middleware\SetLocale;
 use App\Support\Share\ShareError;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,6 +14,8 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -61,5 +64,23 @@ return Application::configure(basePath: dirname(__DIR__))
                 'message' => 'Too many requests. Try again later.',
                 'retry_after' => (int) ($error->getHeaders()['Retry-After'] ?? 60),
             ], 429, $error->getHeaders())
+            : null);
+
+        // Every other error of the APIs gets a code too, such as not_found, beside its message.
+        $apiError = function (int $status, string $message, array $headers = []) {
+            $code = match ($status) {
+                403 => 'forbidden',
+                404 => 'not_found',
+                405 => 'method_not_allowed',
+                default => $status >= 500 ? 'server_error' : 'invalid_request',
+            };
+
+            return response()->json(['error' => $code, 'message' => $message !== '' ? $message : (SymfonyResponse::$statusTexts[$status] ?? 'Error').'.'], $status, $headers);
+        };
+        $exceptions->render(fn (ModelNotFoundException $error, Request $request) => $request->is('api/share/*', 'api/app/*')
+            ? $apiError(404, 'Not found.')
+            : null);
+        $exceptions->render(fn (HttpExceptionInterface $error, Request $request) => $request->is('api/share/*', 'api/app/*')
+            ? $apiError($error->getStatusCode(), $error->getMessage(), $error->getHeaders())
             : null);
     })->create();

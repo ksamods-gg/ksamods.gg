@@ -443,6 +443,8 @@ Show `message` to the player; it is written for them. For a code you do not know
 | `not_owner`         | 403, 404 | The player does not own `listing` (404 when no such listing exists), or the upload belongs to another account.                         |                            |
 | `rate_limited`      | 429      | Too many new listings today (5 per account), or too many requests. Wait `retry_after` seconds.                                         | `retry_after`              |
 | `upload_expired`    | 410, 404 | The upload is past `expires`, already published, or unknown. Upload again.                                                             |                            |
+| `forbidden`         | 403      | The player may not do this, such as publish a pack without GitHub connected.                                                           |                            |
+| `not_found`         | 404      | No such mod, listing, instance or path.                                                                                                |                            |
 
 The sign-in endpoints answer with OAuth's own errors (`error` and `error_description`), as above.
 
@@ -693,8 +695,7 @@ uploads and publishes, at 30 an hour per account.
 ### Errors and limits
 
 Errors are JSON as in [Errors](#errors): `401` `unauthorized`, `422` `invalid_request` with
-`errors` per field, and `429` `rate_limited` with `retry_after`. A `403` or a `404` answers only
-`{ "message": … }`, without `error`.
+`errors` per field, `429` `rate_limited` with `retry_after`, `403` `forbidden` and `404` `not_found`.
 
 | What        | Limit                                                  |
 | ----------- | ------------------------------------------------------ |

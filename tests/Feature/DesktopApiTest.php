@@ -35,7 +35,7 @@ it('rates a mod, replaces the rating, and shows it in the averages', function ()
     $this->putJson('/api/app/v1/reviews/Rockets', ['rating' => 5])->assertOk();
     $this->putJson('/api/app/v1/reviews/Rockets', ['rating' => 4, 'body' => 'Good.'])->assertOk()->assertJson(['rating' => 4, 'body' => 'Good.']);
     $this->putJson('/api/app/v1/reviews/Rockets', ['rating' => 9])->assertUnprocessable();
-    $this->putJson('/api/app/v1/reviews/Nope', ['rating' => 3])->assertNotFound();
+    $this->putJson('/api/app/v1/reviews/Nope', ['rating' => 3])->assertNotFound()->assertExactJson(['error' => 'not_found', 'message' => 'No mod with that id.']);
 
     $this->getJson('/api/app/v1/reviews')->assertExactJson(['Rockets' => ['rating' => 4, 'body' => 'Good.']]);
     $this->getJson('/api/app/v1/ratings')->assertJson(['Rockets' => ['average' => 3, 'count' => 2]]);
@@ -49,7 +49,7 @@ it('follows and unfollows, and reads and clears the notifications', function () 
 
     $this->putJson('/api/app/v1/follows/mod/Rockets')->assertNoContent();
     $this->putJson('/api/app/v1/follows/mod/Rockets')->assertNoContent();
-    $this->putJson('/api/app/v1/follows/ship/Rockets')->assertNotFound();
+    $this->putJson('/api/app/v1/follows/ship/Rockets')->assertNotFound()->assertJson(['error' => 'not_found']);
     $this->getJson('/api/app/v1/follows')->assertExactJson([['kind' => 'mod', 'id' => 'Rockets']]);
     $this->deleteJson('/api/app/v1/follows/mod/Rockets')->assertNoContent();
     $this->getJson('/api/app/v1/follows')->assertExactJson([]);
@@ -75,7 +75,7 @@ it('keeps instances on the account, each player their own', function () {
     $this->putJson('/api/app/v1/instances/Big', ['data' => json_encode(['x' => str_repeat('a', 600 * 1024)])])->assertUnprocessable();
 
     Passport::actingAs(User::factory()->create());
-    $this->getJson('/api/app/v1/instances/My Career')->assertNotFound();
+    $this->getJson('/api/app/v1/instances/My Career')->assertNotFound()->assertJson(['error' => 'not_found']);
     $this->getJson('/api/app/v1/instances')->assertExactJson([]);
 });
 
@@ -98,4 +98,13 @@ it('notes crash hints without who sent them, and shows them to the mod\'s manage
     $this->travel(91)->days();
     $this->artisan('schedule:test', ['--name' => 'crash-hints:prune'])->assertSuccessful();
     expect(DB::table('crash_hints')->count())->toBe(0);
+});
+
+it('answers a refusal with an error code too, such as publishing a pack without GitHub', function () {
+    Passport::actingAs(User::factory()->create(['github_token' => null, 'github_scopes' => null]));
+
+    $this->postJson('/api/app/v1/packs', ['id' => 'my-pack'])->assertForbidden()->assertExactJson([
+        'error' => 'forbidden',
+        'message' => 'Connect GitHub on ksamods.gg, with access to public repositories, to publish packs.',
+    ]);
 });
