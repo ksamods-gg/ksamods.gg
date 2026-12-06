@@ -177,7 +177,7 @@ class DesktopController extends Controller
         return response()->json([
             'name' => $instance->name,
             'updated_at' => $instance->updated_at?->toIso8601String(),
-            'data' => $instance->data,
+            'data' => json_decode($instance->data),
         ]);
     }
 
@@ -190,9 +190,9 @@ class DesktopController extends Controller
         $request->validate(['data' => ['required', 'string', 'json', 'max:'.self::INSTANCE_BYTES]], [
             'data.max' => 'The instance is larger than 512 KB.',
         ]);
-        $data = json_decode($request->string('data')->value(), true);
+        $data = $request->string('data')->value();
 
-        if (! is_array($data) || array_is_list($data)) {
+        if (! json_decode($data) instanceof \stdClass) {
             throw ValidationException::withMessages(['data' => 'The instance must be a JSON object.']);
         }
 

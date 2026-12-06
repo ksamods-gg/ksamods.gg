@@ -63,13 +63,14 @@ it('follows and unfollows, and reads and clears the notifications', function () 
 });
 
 it('keeps instances on the account, each player their own', function () {
-    $data = ['export' => ['mods' => [['id' => 'Rockets', 'version' => '1.0.0', 'enabled' => true]]], 'settings' => "[Graphics]\n"];
+    $data = ['mods' => [['id' => 'Rockets', 'version' => '1.0.0']], 'profiles' => new stdClass, 'settings' => "[Graphics]\n"];
     Passport::actingAs(User::factory()->create());
 
     $this->putJson('/api/app/v1/instances/My Career', ['data' => json_encode($data)])->assertOk()->assertJson(['name' => 'My Career']);
     $this->putJson('/api/app/v1/instances/My Career', ['data' => json_encode([...$data, 'settings' => ''])])->assertOk();
     $this->getJson('/api/app/v1/instances')->assertJsonCount(1)->assertJsonPath('0.name', 'My Career');
-    $this->getJson('/api/app/v1/instances/My Career')->assertJsonPath('data.settings', '');
+    // An empty object comes back as one, not as a list.
+    $this->getJson('/api/app/v1/instances/My Career')->assertJsonPath('data.settings', '')->assertSee('"profiles":{}', false);
     $this->putJson('/api/app/v1/instances/List', ['data' => '[1, 2]'])->assertUnprocessable();
     $this->putJson('/api/app/v1/instances/Big', ['data' => json_encode(['x' => str_repeat('a', 600 * 1024)])])->assertUnprocessable();
 

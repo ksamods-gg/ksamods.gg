@@ -12,15 +12,10 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $user_id
  * @property string $name
- * @property array<string, mixed> $data
+ * @property string $data The JSON text as the app sent it: decoding it to a PHP array would turn {} into [].
  * @property Carbon|null $updated_at
  */
 class SyncedInstance extends Model
 {
     protected $guarded = [];
-
-    protected function casts(): array
-    {
-        return ['data' => 'array'];
-    }
 }
